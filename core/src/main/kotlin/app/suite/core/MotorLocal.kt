@@ -21,9 +21,9 @@ object Modelos {
     /** De menor a mayor. Licencia Apache 2.0 y descarga sin cuenta. */
     val catalogo = listOf(
         ModeloLocal("gemma-4-e2b", "Gemma 4 E2B", "Ligero, para la mayoría de móviles",
-            "$HF/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm", 2_588_147_712, 5.0),
+            "$HF/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm", X-Repo-Commit,X-HF-Warning,X-Request-Id,X-Error-Code,X-Error-Message,X-Total-Count,ETag,Link,Accept-Ranges,Content-Range,X-Linked-Size,X-Linked-ETag,X-Xet-Hash,RateLimit,RateLimit-PolicyL, 5.0),
         ModeloLocal("gemma-4-e4b", "Gemma 4 E4B", "Más preciso, para móviles con mucha memoria",
-            "$HF/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm", 3_659_530_240, 10.0),
+            "$HF/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm", 2481831936L, 10.0),
     )
 
     /** El mayor que cabe; null si el móvil no llega ni al más pequeño. */
