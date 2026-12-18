@@ -8,6 +8,11 @@
 | **4** | Fiscal y nóminas | mekari-oficina-ia |
 | **5** | Navegador y multimedia | GeckoView |
 
+## Hecho
+
+- Núcleo, permisos y servidor MCP (sin conectar todavía a la app).
+- Motor de IA local y autochequeo de arranque: ver [MOTOR.md](MOTOR.md).
+
 ## Decidido
 
 - El correo será una versión propia basada en Thunderbird (Apache 2.0), con otro nombre y otro logo y con la parte de IA en

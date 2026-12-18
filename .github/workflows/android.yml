@@ -28,6 +28,14 @@ jobs:
       - name: Pruebas del núcleo
         run: ./gradlew :core:test --console=plain
 
+      - name: Los modelos del catálogo se pueden descargar
+        continue-on-error: true
+        run: |
+          grep -oE '\$HF/[^"]+\.litertlm' core/src/main/kotlin/app/suite/core/MotorLocal.kt | while read -r u; do
+            echo "$u"
+            curl -sI "https://huggingface.co/litert-community/${u#\$HF/}" | tee /dev/stderr | grep -iqE '^x-linked-etag: "[0-9a-f]{64}"'
+          done
+
       - name: Preparar la clave de firma
         env:
           CLAVE: ${{ secrets.CLAVE_FIRMA_BASE64 }}
