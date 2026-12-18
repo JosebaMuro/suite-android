@@ -121,7 +121,7 @@ class Servidor(private val nucleo: Nucleo, version: String, puerto: Int = 8765, 
                 todo.write(leer(e, n))
                 linea(e)
             }
-            while (linea(e).isNotEmpty()) Unit
+            do { val fin = linea(e).isEmpty() } while (!fin)
             return todo.toString("UTF-8")
         }
         val n = (cab["content-length"] ?: "0").toLongOrNull() ?: throw Rechazo(fallo(400, "Longitud no válida."))

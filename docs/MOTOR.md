@@ -6,8 +6,8 @@ La IA funciona dentro del móvil con LiteRT-LM, el mismo motor y la misma versi�
 
 | Modelo | Descarga | Memoria mínima |
 | --- | --- | --- |
-| Gemma 4 E2B | 2,6 GB | 5 GB |
-| Gemma 4 E4B | 3,7 GB | 10 GB |
+| Gemma 4 E2B | 2,5 GB | 5 GB |
+| Gemma 4 E4B | 3,5 GB | 10 GB |
 
 Ambos son Apache 2.0 y se descargan sin cuenta. La memoria mínima es una estimación prudente, no una medida. También se
 puede importar cualquier otro `.litertlm`.
