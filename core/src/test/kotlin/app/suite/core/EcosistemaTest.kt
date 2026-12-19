@@ -225,10 +225,39 @@ class EcosistemaTest {
         var visto = ""
         val modelo = ModeloTexto { i, t -> visto = i; dice.removeFirstOrNull() ?: if ("enviada" in t) """{"respuesta":"Hecho."}""" else """{"herramienta":"facturacion_enviar","datos":{"id":"${Regex("\"id\":\"(\\w+)\"").find(t)!!.groupValues[1]}"}}""" }
         val r = Asistente(s.nucleo, Agente("a", "", true, Seccion.entries.associateWith { Riesgo.CONFIRMAR }), modelo, 10).preguntar("Hazle una factura a Ana Ruiz de 2 rejas y mándasela por correo")
-        assertEquals("Hecho.", r); assertTrue("lineas*=[{concepto*, cantidad, precio}]" in visto, visto)
+        assertEquals("Hecho.", r); assertTrue("encargo" in visto && "lineas" !in visto, visto)
         val v = m[Seccion.FACTURACION].almacen.listar("ventas").first { it.texto("estado") == "emitido" }
         assertEquals("Reja forjada", v.getJSONArray("lineas").getJSONObject(0).getString("concepto")); assertEquals(Dec("605.00"), Gestion.totales(v).total)
         assertEquals(1, m.correos.size)
+    }
+
+    @Test fun `entiende el encargo con las palabras de la persona`() {
+        val inventario = setOf("reja", "rejas", "reja forjada", "rejas forjadas")
+        fun l(t: String, c: String = "Ana Ruiz") = Encargo.lineas(t, c) { it.lowercase() in inventario }.objetos().map { "${it.texto("cantidad")}|${it.texto("concepto")}|${it.texto("precio")}" }
+        assertEquals(listOf("1|Reja forjada|"), l("1 reja forjada"))
+        assertEquals(listOf("2|Rejas|"), l("dos rejas"))
+        assertEquals(listOf("2|Rejas|", "1|Montaje|80"), l("2 rejas y un montaje de 80 euros"))
+        assertEquals(listOf("2|Rejas|", "1|Montaje|80"), l("2 rejas y montaje a 80 euros"))
+        assertEquals(listOf("2|Rejas|", "1|Montaje|80"), l("Manda a Ana Ruiz una factura por 2 rejas y un montaje de 80 euros"))
+        assertEquals(listOf("3|Rejas forjadas|"), l("Factura a Ana Ruiz 3 rejas forjadas y envíasela por correo"))
+        assertEquals(listOf("1|Reja forjada|"), l("Prepara y envía a Ana una factura de una reja forjada", "Ana"))
+        assertEquals(listOf("1|Puerta y marco|300"), l("puerta y marco a 300 €"))
+        assertEquals(listOf("1|Barandilla|1250"), l("una barandilla de 1.250 euros más IVA"))
+        assertEquals(listOf("1|Barandilla|100"), l("una barandilla a 121 euros iva incluido"))
+        assertEquals(listOf("2|Puertas|250"), l("2 puertas por 500 euros")); assertEquals(listOf("2|Puertas|500"), l("2 puertas a 500 euros cada una"))
+        assertEquals(listOf("3|Horas de montaje|30.5", "1|Desplazamiento|20"), l("3 horas de montaje a 30,50 euros, 1 desplazamiento 20€"))
+        assertFailsWith<ErrorHerramienta> { l("  ") }
+    }
+
+    @Test fun `no deja pasar precios ni cantidades inventados`() {
+        val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.FACTURACION, Seccion.INVENTARIO, Seccion.CORREO) }
+        contacto(m, "nombre" to "Ana", "apellidos" to "Ruiz", "correos" to JSONArray(listOf("ana@ejemplo.es")))
+        m[Seccion.INVENTARIO].guardar(Tablas.articulos, JSONObject().put("nombre", "Reja forjada").put("precio", "250"))
+        fun total(vararg p: Pair<String, Any>) = (m.agente("facturacion_preparar", "cliente" to "Ana Ruiz", *p).first as JSONObject).getString("total")
+        assertEquals("302.50", total("lineas" to lineas(linea("reja forjada", "1", "0"))), "un 0 es un hueco, no un precio")
+        assertEquals("605.00", total("encargo" to "dos rejas", "lineas" to lineas(linea("reja", "10", "1"))), "mandan las palabras de la persona")
+        assertEquals("701.80", total("encargo" to "2 rejas y un montaje de 80 euros")); assertEquals("907.50", total("lineas" to "3 rejas forjadas"))
+        assertTrue("Falta el precio" in assertFailsWith<ErrorHerramienta> { total("encargo" to "un portón") }.message!!)
     }
 
     @Test fun `una copia de la version 1 se reparte y no vacia lo que no trae`() {

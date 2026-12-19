@@ -26,7 +26,10 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
         val quien = a.texto("cliente").trim().removePrefix("a ")
         if (quien.isEmpty()) throw ErrorHerramienta("Di para quién es.")
         // Primero las líneas: si algo falla, que no quede un cliente creado a medias.
-        val lineas = lineas(a.optJSONArray("lineas") ?: throw ErrorHerramienta("Las líneas tienen que ser una lista."))
+        // Las palabras de la persona mandan sobre las líneas que haya escrito el modelo.
+        val encargo = a.texto("encargo").ifBlank { a.opt("lineas") as? String ?: "" }
+        val lineas = lineas(if (encargo.isNotBlank()) Encargo.lineas(encargo, quien) { runCatching { s.alcanza(Seccion.INVENTARIO) && articulo(it) != null }.getOrDefault(true) }
+            else a.optJSONArray("lineas")?.takeIf { it.length() > 0 } ?: throw ErrorHerramienta("Falta decir qué se factura, en encargo."))
         var nuevo = false
         val c = s.almacen.leer("clientes", quien) ?: una(Tablas.clientes, quien) ?: run {
             val k = (if (s.alcanza(Seccion.CONTACTOS)) una(Tablas.contactos, quien) else null)
@@ -54,7 +57,8 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
         Regex("(\\d+)\\s*(?:x|uds?\\.?|unidades de)?\\s+(.+)").matchEntire(n.texto("concepto"))?.let { m -> if (n.texto("cantidad").let { it.isEmpty() || Formato.numero(it)?.compareTo(Dec(m.groupValues[1])) == 0 }) n.put("cantidad", m.groupValues[1]).put("concepto", m.groupValues[2]) }
         if (n.texto("concepto").isEmpty()) throw ErrorHerramienta("Cada línea necesita un concepto: {\"concepto\":\"…\",\"cantidad\":\"1\",\"precio\":\"…\"}.")
         val precio = n.texto("precio")
-        if (precio.any(Char::isDigit)) Formato.numero(precio.replace(Regex("(?i)\\s*euros?"), ""))?.let { n.put("precio", it.toPlainString()) } ?: throw ErrorHerramienta("«$precio» no es un precio.")
+        // Un precio de 0 casi siempre es un hueco sin rellenar: se busca el de verdad.
+        if (precio.any { it in '1'..'9' }) Formato.numero(precio.replace(Regex("(?i)\\s*euros?"), ""))?.let { n.put("precio", it.toPlainString()) } ?: throw ErrorHerramienta("«$precio» no es un precio.")
         else {
             val art = if (s.alcanza(Seccion.INVENTARIO)) n.texto("articulo").ifEmpty { null }?.let { s.almacen.leer("articulos", it) } ?: articulo(n.texto("concepto")) else null
             if (art == null || art.texto("precio").isEmpty()) throw ErrorHerramienta("Falta el precio de «${n.texto("concepto")}», y no está en Inventario. Pregúntalo.")
@@ -66,8 +70,9 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
 
     /** El artículo que se parece a lo que se ha dicho, también en plural: «rejas forjadas» es «Reja forjada». */
     private fun articulo(t: String): JSONObject? {
-        fun sin(fin: String) = t.split(' ').joinToString(" ") { if (it.length > 3 && it.endsWith(fin)) it.dropLast(fin.length) else it }
-        return listOf(t, sin("s"), sin("es")).distinct().firstNotNullOfOrNull { una(Tablas.articulos, it) }
+        val c = t.replace(Regex("^(?:metros?|kilos?|kg|m|horas?|unidades)\\s+de\\s+", RegexOption.IGNORE_CASE), "")
+        fun sin(fin: String) = c.split(' ').joinToString(" ") { if (it.length > 3 && it.endsWith(fin)) it.dropLast(fin.length) else it }
+        return listOf(t, c, sin("s"), sin("es")).distinct().firstNotNullOfOrNull { una(Tablas.articulos, it) }
     }
 
     private fun faltan(c: JSONObject) = listOf("nif" to "NIF", "direccion" to "dirección", "correo" to "correo").filter { c.texto(it.first).isEmpty() }.map { it.second }
@@ -79,6 +84,7 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
         val c = s.almacen.leer("clientes", v.texto("cliente")) ?: JSONObject()
         s.faltaCorreo()?.let { throw ErrorHerramienta(it) }
         val para = a.texto("para").ifEmpty { c.texto("correo") }
+        if (Gestion.totales(v).total.signum() == 0) throw ErrorHerramienta("El total es 0 €. Corrige los precios antes de mandarla.")
         if (para.isEmpty()) throw ErrorHerramienta("${c.texto("nombre")} no tiene correo. Pregúntalo.")
         val tipo = v.texto("tipo").lowercase(); val yo = s.empresa.texto("nombre")
         val borrador = v.optString("estado", "borrador") == "borrador"

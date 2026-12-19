@@ -104,7 +104,7 @@ Sección sensible: solo la ve un agente marcado como local.
 | `facturacion_enviar` | Emite la factura, el presupuesto o el albarán si estaba en borrador y lo manda por correo en PDF. La persona lo ve todo y lo acepta una sola vez. | Delicado | asunto, id*, para, texto |
 | `facturacion_pdf` | Guarda en Documentos el PDF de un presupuesto, albarán o factura. | Cambiar | id* |
 | `facturacion_pendiente` | Facturas sin cobrar, con su importe pendiente. | Leer | |
-| `facturacion_preparar` | Prepara una factura o un presupuesto para alguien por su nombre. Si no es cliente, lo crea con sus datos de Contactos. Basta con el nombre y lo que se factura. Deja el borrador y su PDF. | Cambiar | cliente*, fecha, lineas*, nota, tipo, vence |
+| `facturacion_preparar` | Prepara una factura o un presupuesto para alguien por su nombre. Si no es cliente, lo crea con sus datos de Contactos. Los precios que falten salen de Inventario. Deja el borrador y su PDF. | Cambiar | cliente*, encargo, fecha, lineas, nota, tipo, vence |
 | `facturacion_rectificar` | Prepara en borrador la rectificativa de una factura. | Cambiar | id* |
 | `facturacion_ventas_borrar` | Borra un documento de venta. | Delicado | id* |
 | `facturacion_ventas_buscar` | Busca presupuestos, albaranes y facturas. Sin texto, los lista. | Leer | desde, limite, texto |
