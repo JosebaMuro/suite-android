@@ -20,8 +20,11 @@ def arbol():
         sh('uiautomator', 'dump', '/sdcard/v.xml')
         t = adb('exec-out', 'cat', '/sdcard/v.xml').decode(errors='replace')
         if '<hierarchy' in t:
-            try: return list(ET.fromstring(t[t.index('<?xml'):]).iter('node'))
-            except ET.ParseError: pass
+            try: ns = list(ET.fromstring(t[t.index('<?xml'):]).iter('node'))
+            except ET.ParseError: ns = None
+            ajeno = [n for n in ns or [] if n.get('text') == 'Wait']
+            if ajeno: sh('input', 'tap', *map(str, centro(ajeno[0]))); time.sleep(3); continue
+            if ns is not None: return ns
         time.sleep(1)
     return []
 
@@ -116,6 +119,8 @@ def modelo(f):
 
 def main(apk):
     if RAIZ: adb('root'); time.sleep(3); adb('wait-for-device')
+    # Los avisos de otras apps («Pixel Launcher no responde») taparían la prueba
+    sh('settings', 'put', 'global', 'hide_error_dialogs', '1'); sh('input', 'keyevent', '3'); time.sleep(20)
     print('--- instalar', flush=True); print(adb('install', '-r', '-g', apk, t=600).decode())
     sh('settings', 'put', 'secure', 'long_press_timeout', '1500')
     print(sh('am', 'start', '-W', '-n', f'{P}/.MainActivity')); time.sleep(6)

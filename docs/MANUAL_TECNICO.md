@@ -284,7 +284,7 @@ JavaMail 1.6.7 en su variante para Android, la misma en el escritorio. Cada cuen
 
 ## 11. Motor de IA local
 
-Solo en Android, con **LiteRT-LM 0.18.1**, el mismo motor y versión que facturas-ia.
+Solo en Android, con **LiteRT-LM 0.20.0**. Es el motor de facturas-ia, en una versión más nueva.
 
 | Modelo | Descarga | Memoria |
 | --- | --- | --- |
@@ -294,6 +294,7 @@ Solo en Android, con **LiteRT-LM 0.18.1**, el mismo motor y versión que factura
 Los mínimos de memoria son una estimación prudente, no una medida.
 
 - **Descarga:** la lleva el gestor de Android. Antes se pide a Hugging Face el tamaño y la huella SHA-256 publicados en ese momento, y al terminar se comprueban.
+- **Versión fija:** cada dirección del catálogo apunta a una revisión concreta. En noviembre de 2026, o después, cambiaron el archivo de E2B por un formato que LiteRT-LM 0.18.1 no sabe abrir, y con la dirección genérica la app habría dejado de funcionar. Al subir de versión el motor, hay que probar y actualizar las dos cosas a la vez.
 - **Acelerador:** GPU y, si falla, CPU. La NPU solo se prueba con modelos compilados para ese chip, que lo llevan en el nombre (`…_Google_Tensor_G5.litertlm`).
 - **Medición:** tres respuestas por acelerador. Se queda con el de mejor mediana.
 
@@ -422,7 +423,7 @@ Hace falta JDK 17. Para Android, además, su SDK y la variable `ANDROID_HOME`; s
 | SDK de Android | Mínimo 31, objetivo 35, compila con 37.2 |
 | GeckoView | 162 |
 | Media3 | 1.10.1 |
-| LiteRT-LM | 0.18.1 |
+| LiteRT-LM | 0.20.0 |
 
 El código no se reduce con R8: JavaMail y LiteRT-LM buscan clases por su nombre, y casi todo el peso del APK son bibliotecas nativas.
 

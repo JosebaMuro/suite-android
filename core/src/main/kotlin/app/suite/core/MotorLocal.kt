@@ -16,14 +16,16 @@ class ModeloLocal(
 }
 
 object Modelos {
+    // Cada dirección lleva la versión exacta del archivo: en «main» lo cambian sin avisar, y el formato
+    // nuevo puede no servir para el motor de esta versión. Al subir LiteRT-LM, prueba y actualiza las dos cosas.
     private const val HF = "https://huggingface.co/litert-community"
 
     /** De menor a mayor. Licencia Apache 2.0 y descarga sin cuenta. */
     val catalogo = listOf(
         ModeloLocal("gemma-4-e2b", "Gemma 4 E2B", "Ligero, para la mayoría de móviles",
-            "$HF/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm", 2_481_831_936, 5.0),
+            "$HF/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it.litertlm", 2_481_831_936, 5.0),
         ModeloLocal("gemma-4-e4b", "Gemma 4 E4B", "Más preciso, para móviles con mucha memoria",
-            "$HF/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm", 3_486_040_064, 10.0),
+            "$HF/gemma-4-E4B-it-litert-lm/resolve/b36a48015f01c40eb6f973fc4dd3b7e67d1f734e/gemma-4-E4B-it.litertlm", 3_486_040_064, 10.0),
     )
 
     /** El mayor que cabe; null si el móvil no llega ni al más pequeño. */
