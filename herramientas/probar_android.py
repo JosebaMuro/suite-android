@@ -245,8 +245,13 @@ def modelo(f):
         r = textos(); print(f'{time.time() - i:.0f} s', r[-8:], flush=True); return ' '.join(r[6:]).lower(), visto
     abrir('asistente', True); tocar('Autochequeo', exacto=False); time.sleep(1); foto('chequeo'); ver('reconoce el modelo', any('Gemma 4 E2B' in x for x in textos()), str(textos()[-16:]))
     r, _ = preguntar('Que citas tengo hoy'); foto('ia-1'); ver('el modelo consulta la agenda en la otra aplicación', 'dentista' in r, r[:400])
-    antes = len(glob.glob('/tmp/correo/enviado/*')); r, v = preguntar('Haz una factura a Ana Ruiz de 1 reja forjada y mandasela por correo', 600, 'si'); foto('ia-2')
-    n = len(glob.glob('/tmp/correo/enviado/*')) - antes; ver('el modelo del móvil hace la factura y la manda', n == 1 and 'Reja forjada' in v, f'enviados {n}. {r[:500]}')
+    # Cinco maneras de pedir lo mismo. Vale si sale un correo y el total es el que toca.
+    bien = 0; casos = [('Haz una factura a Ana Ruiz de 1 reja forjada y mandasela por correo', '302,50'), ('Hazle una factura a Ana de dos rejas y mandasela', '605,00'),
+                       ('Factura a Ana Ruiz 3 rejas forjadas y enviasela por correo', '907,50'), ('Prepara y envia a Ana una factura de una reja forjada', '302,50'), ('Manda a Ana Ruiz una factura por 2 rejas y un montaje de 80 euros', '701,80')]
+    for k, (t, total) in enumerate(casos):
+        antes = len(glob.glob('/tmp/correo/enviado/*')); r, v = preguntar(t, 300, 'si'); foto(f'ia-factura-{k}'); n = len(glob.glob('/tmp/correo/enviado/*')) - antes
+        ok = n == 1 and f'Total {total}' in v; bien += ok; print('   ', 'SÍ ' if ok else 'NO ', t, '| enviados', n, '| total', re.findall(r'Total ([\d.,]+)', v), '|', r[:300], flush=True)
+    ver('el modelo del móvil hace facturas y las manda', bien >= 3, f'{bien} de {len(casos)}')
 
 
 def main(d):

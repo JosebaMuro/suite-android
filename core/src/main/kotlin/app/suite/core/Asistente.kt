@@ -54,7 +54,7 @@ class ModeloTexto(private val generar: (instrucciones: String, texto: String) ->
         val sis = mensajes.first().texto("content") + if (herramientas.isEmpty()) "" else "\n\nPuedes usar estas herramientas:\n" + herramientas.joinToString("\n") { h ->
             val p = h.esquema.optJSONObject("properties"); val ob = h.esquema.textos("required")
             "- ${h.nombre}(${p?.keys()?.asSequence()?.joinToString { (if (it in ob) "$it*" else it) + forma(p.optJSONObject(it)) }.orEmpty()}): ${h.descripcion}"
-        } + "\nPara usar una, responde solo con {\"herramienta\":\"nombre\",\"datos\":{…}}. Los datos con * son obligatorios. Los que no sepas, no los pongas: nunca escribas algo como [por definir]. Si ya sabes la respuesta, escríbela normal."
+        } + "\nPara usar una, responde solo con {\"herramienta\":\"nombre\",\"datos\":{…}}. Los datos con * son obligatorios. Los demás no los preguntes: si no los sabes, no los pongas, y la herramienta los buscará. Nunca escribas algo como [por definir]. Usa la herramienta antes de preguntar: si de verdad falta algo, te lo dirá. Si ya sabes la respuesta, escríbela normal."
         val t = mensajes.drop(1).takeLast(8).joinToString("\n\n") { m ->
             when (m.texto("role")) { "user" -> "Persona: ${m.texto("content")}"; "tool" -> "Resultado: ${m.texto("content").take(1500)}"; else -> "Tú: ${m.texto("content").ifEmpty { m.optJSONArray("tool_calls")?.optJSONObject(0)?.optJSONObject("function")?.let { "{\"herramienta\":\"${it.texto("name")}\",\"datos\":${it.texto("arguments")}}" }.orEmpty() }}" }
         } + "\n\nTú:"
@@ -79,7 +79,14 @@ class ModeloTexto(private val generar: (instrucciones: String, texto: String) ->
         fun limpiar(t: String): String = HUECO.replace(t, "\"\"").let { x -> x.take(x.lastIndexOf('}') + 1) }
 
         /** De las listas se enseña también qué lleva cada elemento: si no, se lo inventan. */
-        fun forma(p: JSONObject?): String = p?.optJSONObject("items")?.optJSONObject("properties")?.let { o -> "=[{" + o.keys().asSequence().joinToString() + "}]" }.orEmpty()
+        fun forma(p: JSONObject?): String = p?.optJSONObject("items")?.let { i ->
+            val ob = i.textos("required")
+            val otros = i.optJSONObject("properties")?.keys()?.asSequence()?.filter { it !in ob && it !in RAROS }?.sorted()?.toList().orEmpty()
+            if (ob.isEmpty() && otros.isEmpty()) "" else "=[{" + (ob.map { "$it*" } + otros).joinToString() + "}]"
+        }.orEmpty()
+
+        /** Campos que casi nunca hacen falta. Si los ve, un modelo pequeño cree que tiene que preguntarlos. */
+        private val RAROS = setOf("articulo", "descuento", "iva")
     }
 }
 
