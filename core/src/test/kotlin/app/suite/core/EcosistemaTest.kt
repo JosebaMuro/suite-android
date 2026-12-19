@@ -249,6 +249,22 @@ class EcosistemaTest {
         assertFailsWith<ErrorHerramienta> { l("  ") }
     }
 
+    @Test fun `si pregunta sin haberlo intentado se le pide que use la herramienta`() {
+        val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.FACTURACION, Seccion.INVENTARIO) }
+        contacto(m, "nombre" to "Ana", "apellidos" to "Ruiz")
+        m[Seccion.INVENTARIO].guardar(Tablas.articulos, JSONObject().put("nombre", "Reja forjada").put("precio", "250"))
+        val s = m[Seccion.ASISTENTE]; s.descubrir()
+        val jefe = Agente("a", "", true, Seccion.entries.associateWith { Riesgo.CONFIRMAR })
+        var veces = 0
+        val a = Asistente(s.nucleo, jefe, ModeloTexto { _, t -> veces++; when { "Resultado" in t -> "Preparada."; "No me preguntes" in t -> """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","encargo":"dos rejas"}}"""; else -> "¿Cuál es el precio de las dos rejas?" } }, 10)
+        assertEquals("Preparada.", a.preguntar("Hazle una factura a Ana de dos rejas")); assertEquals(3, veces)
+        assertEquals("605.00", Gestion.totales(m[Seccion.FACTURACION].almacen.listar("ventas").single()).total.toPlainString())
+        assertFalse(a.mensajes.any { "No me preguntes" in it.texto("content") }, "no queda en la conversación")
+        // Si insiste, o si no es un encargo, la pregunta llega a la persona.
+        assertEquals("¿Qué?", Asistente(s.nucleo, jefe, ModeloTexto { _, _ -> "¿Qué?" }, 10).preguntar("Hazle una factura a Ana de dos rejas"))
+        veces = 0; Asistente(s.nucleo, jefe, ModeloTexto { _, _ -> veces++; "¿Qué?" }, 10).preguntar("qué facturas hay sin cobrar"); assertEquals(1, veces)
+    }
+
     @Test fun `no deja pasar precios ni cantidades inventados`() {
         val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.FACTURACION, Seccion.INVENTARIO, Seccion.CORREO) }
         contacto(m, "nombre" to "Ana", "apellidos" to "Ruiz", "correos" to JSONArray(listOf("ana@ejemplo.es")))

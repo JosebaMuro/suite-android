@@ -54,7 +54,7 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
         fun poner(k: String, vararg de: String) { (listOf(k) + de).map(x::texto).firstOrNull(String::isNotBlank)?.let { n.put(k, it.trim()) } }
         poner("concepto", "descripcion", "nombre", "producto", "servicio"); poner("cantidad", "unidades"); poner("precio", "precio_unitario", "importe"); poner("iva"); poner("descuento"); poner("articulo")
         // «2 rejas» con cantidad 2 es una reja, no un artículo que se llame «2 rejas».
-        Regex("(\\d+)\\s*(?:x|uds?\\.?|unidades de)?\\s+(.+)").matchEntire(n.texto("concepto"))?.let { m -> if (n.texto("cantidad").let { it.isEmpty() || Formato.numero(it)?.compareTo(Dec(m.groupValues[1])) == 0 }) n.put("cantidad", m.groupValues[1]).put("concepto", m.groupValues[2]) }
+Encargo.cantidad(n.texto("concepto"))?.let { (c, resto) -> if (n.texto("cantidad").let { it.isEmpty() || Formato.numero(it)?.compareTo(Dec(c)) == 0 }) n.put("cantidad", c).put("concepto", resto) }
         if (n.texto("concepto").isEmpty()) throw ErrorHerramienta("Cada línea necesita un concepto: {\"concepto\":\"…\",\"cantidad\":\"1\",\"precio\":\"…\"}.")
         val precio = n.texto("precio")
         // Un precio de 0 casi siempre es un hueco sin rellenar: se busca el de verdad.

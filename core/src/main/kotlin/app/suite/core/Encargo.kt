@@ -38,6 +38,9 @@ object Encargo {
         return JSONArray(trozos.map(::linea))
     }
 
+    /** Si un concepto empieza por una cantidad, «dos rejas», la separa. */
+    fun cantidad(t: String): Pair<String, String>? = CANTIDAD.find(t.trim())?.let { m -> numero(m.groupValues[1])?.let { it.toPlainString() to m.groupValues[2] } }
+
     private fun concepto(p: String) = (CANTIDAD.find(p)?.groupValues?.get(2) ?: p).let { PRECIO.replace(" $it", "") }.trim()
 
     private fun linea(p: String): JSONObject {
