@@ -83,10 +83,10 @@ class FreeLlmTest {
         assertEquals(1, f.pedidas.toSet().size); assertTrue(f.pedidas[0].isNotEmpty())
     }
 
-    @Test fun sinProveedoresDiceQueFaltanLasClaves() = Falso().use { f ->
+    @Test fun sinProveedoresLoDice() = Falso().use { f ->
         val x = FreeLlm(f, p.secretos)
         val e = assertFailsWith<ErrorHerramienta> { x.modelo().responder(hola, emptyList()) }
-        assertTrue("claves de proveedores" in e.message!!, e.message)
+        assertTrue("ningún proveedor listo" in e.message!!, e.message)
         assertEquals(0, x.claves())
         f.proveedores = 2
         assertEquals(2, x.claves())
@@ -186,7 +186,7 @@ class FreeLlmTest {
             val vacio = Real(false); val a = FreeLlm(vacio, p.secretos)
             try {
                 val e = assertFailsWith<ErrorHerramienta> { a.modelo().responder(hola, emptyList()) }
-                assertTrue("claves de proveedores" in e.message!!, e.message)
+                assertTrue("ningún proveedor listo" in e.message!!, e.message)
                 assertEquals(0, a.claves())
                 assertTrue(a.panel().second.isNotEmpty())
             } finally { a.parar() }

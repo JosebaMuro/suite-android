@@ -167,10 +167,10 @@ En **Ajustes → Asistente**:
 
 **FreeLLMAPI incluido.** Agente lleva dentro [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), que reparte tus preguntas entre los planes gratuitos de muchos proveedores. No hay que instalar nada ni crear ninguna cuenta:
 
-1. Pulsa **FreeLLMAPI incluido**. La primera vez tarda un poco, porque se instala.
-2. Pulsa **Añadir claves de proveedores**. Se abre su panel con la sesión ya iniciada.
-3. Pulsa **Añadir clave**, elige un proveedor y pega su clave. Cada proveedor la da gratis en su web. Puedes poner varios.
-4. Vuelve atrás. Escribe algo en **Pregunta de prueba** para comprobarlo.
+1. Pulsa **FreeLLMAPI incluido**. La primera vez tarda un poco, porque se instala. Con internet, a los pocos segundos activa él solo los proveedores que no piden clave y ya puede contestar: pone «Tiene 7 proveedores listos», o los que haya.
+2. Escribe algo en **Pregunta de prueba** para comprobarlo.
+3. Para tener más cupo y mejores modelos, pulsa **Abrir el panel**. Se abre con la sesión ya iniciada.
+4. Pulsa **Add key**, elige un proveedor y pega su clave. Cada proveedor la da gratis en su web. Puedes poner varios. El panel está en inglés.
 
 El panel guarda las claves cifradas en el móvil; se borran si desinstalas Agente. FreeLLMAPI arranca solo cuando el asistente lo necesita y solo se puede usar desde el propio móvil. Si ya tienes la aplicación FreeLLMAPI por separado, pueden convivir, pero cada una guarda sus claves.
 
@@ -392,7 +392,7 @@ La misma copia sirve para pasar los datos del móvil al ordenador y al revés. N
 | --- | --- |
 | «Primero descarga un modelo» | Ve a **Ajustes → Asistente** y descarga uno, o elige FreeLLMAPI u Ollama |
 | La descarga del modelo no avanza | Si pone «En espera», está aguardando una wifi: pulsa **Descargar ahora con datos móviles**. Comprueba también la conexión y que haya espacio |
-| «FreeLLMAPI aún no tiene claves de proveedores» | Añade al menos una en **Ajustes → Asistente → FreeLLMAPI incluido → Añadir claves de proveedores** |
+| «FreeLLMAPI aún no tiene ningún proveedor listo» | La primera vez necesita internet y unos segundos. Si sigue igual, añade una clave en **Ajustes → Asistente → FreeLLMAPI incluido → Abrir el panel** |
 | «FreeLLMAPI no arranca» | Cierra Agente del todo y vuelve a abrirlo. Si sigue igual, mira el **Autochequeo** |
 | El asistente dice que no puede ver mis contactos o facturas | Estás usando un modelo de internet. Usa el del móvil u Ollama |
 | «Para esto hace falta instalar la aplicación…» | Descárgala de la misma página. No hay que configurar nada más |

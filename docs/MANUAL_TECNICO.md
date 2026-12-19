@@ -334,7 +334,7 @@ El APK de Agente lleva el servidor FreeLLMAPI 0.16.55 y Node.js 24.23.0 para And
 - Es un servidor de modelos, no una puerta para agentes: no da acceso a ninguna herramienta ni a ningún dato de la Suite, y por eso no choca con la regla de no abrir otros servidores.
 - Si Agente muere de golpe, su Node puede seguir vivo: al arrancar se buscan en `/proc` los procesos lanzados con ese `index.js` y se cierran.
 - Se para con `SIGTERM` al elegir otro modelo o con **Parar FreeLLMAPI**.
-- Sin proveedores responde 503 con `no_providers_configured`; `ModeloHttp` lo convierte en «aún no tiene claves de proveedores».
+- En una instalación nueva, FreeLLMAPI activa él solo los proveedores que no piden clave en cuanto consigue su catálogo por internet (`keyless-defaults`). Hasta entonces, y si no hay ninguno, responde 503 con `no_providers_configured`; `ModeloHttp` lo convierte en «aún no tiene ningún proveedor listo».
 
 ### Descarga del modelo
 

@@ -26,7 +26,7 @@ class ModeloHttp(private val url: String, private val modelo: String, private va
             val detalle = runCatching { JSONObject(t).getJSONObject("error") }.getOrNull()
             // FreeLLMAPI sin ningún proveedor: reintentar no lo arregla.
             if (k >= 400 && (detalle?.optString("code") == "no_providers_configured" || "usable provider key" in detalle?.optString("message").orEmpty()))
-                throw ErrorHerramienta("FreeLLMAPI aún no tiene claves de proveedores. Añade al menos una en su panel.")
+                throw ErrorHerramienta("FreeLLMAPI aún no tiene ningún proveedor listo. Si acaba de arrancar por primera vez, espera unos segundos; si no, añade una clave en su panel.")
             if (k >= 400) throw ErrorHerramienta(when (k) {
                 401, 403 -> "El modelo rechaza la clave. Revísala en Ajustes."
                 429 -> "El modelo ha llegado a su límite de uso. Prueba dentro de un rato."

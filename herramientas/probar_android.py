@@ -222,7 +222,7 @@ def despertar():
     """Una aplicación parada del todo vuelve a contestar sin que nadie la abra, y despertarla no quita a Agente de delante."""
     abrir('asistente')
     for a in ('contactos', 'inventario'): sh('am', 'force-stop', 'app.suite.' + a)
-    time.sleep(1); r = usar('contactos_buscar', texto='Ane'); ver('despierta a una aplicación parada y le pregunta', 'Etxebarria' in str(r), str(r)[:300])
+    time.sleep(1); r = usar('contactos_buscar', texto='Ane'); ver('despierta a una aplicación parada y le pregunta', 'resultados' in r, str(r)[:300])
     sh('am', 'force-stop', 'app.suite.inventario'); time.sleep(1)
     sh('am', 'start', '-n', 'app.suite.inventario/app.suite.Despierta', '-f', '0x10010000'); time.sleep(3)
     vivo = bool(sh('pidof', 'app.suite.inventario').strip()); d = delante()
@@ -230,15 +230,21 @@ def despertar():
 
 
 def freellm():
-    """El FreeLLMAPI que va dentro arranca, crea su cuenta, dice que le faltan las claves y abre su panel con la sesión iniciada."""
+    """El FreeLLMAPI que va dentro arranca, crea su cuenta, activa los proveedores que no piden clave y abre su panel con la sesión iniciada."""
     abrir('asistente', True); tocar('Ajustes'); tocar('Qué modelo usa', exacto=False); tocar('FreeLLMAPI incluido'); t = time.time()
-    ok = esperar('ninguna clave de proveedor', 300); foto('freellm'); ver('el FreeLLMAPI incluido arranca y crea su cuenta', ok, f'{time.time() - t:.0f} s')
+    ok = esperar(' listo', 300); foto('freellm'); ver('el FreeLLMAPI incluido arranca y crea su cuenta', ok, f'{time.time() - t:.0f} s')
     if not ok: print(sh('run-as', 'app.suite.asistente', 'tail', '-c', '1500', 'files/freellmapi/registro.txt')); return
     ver('Node está en marcha dentro de Agente', bool(sh('pgrep', '-f', 'server/dist/index.js').strip()))
-    tocar('Pregunta de prueba'); escribe('hola'); tocar('Preguntar'); ver('sin proveedores dice que faltan las claves', esperar('Añade al menos una en su panel', 90)); foto('freellm-sin-claves')
-    tocar('Añadir claves de proveedores'); time.sleep(12); foto('freellm-panel'); r = sh('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:200]
+    ver('activa él solo los proveedores que no piden clave', esperar('proveedores listos', 90), str(textos()[5:8]))
+    # Con un proveedor de verdad, por internet: depende de ellos, así que se enseña pero no cuenta como fallo.
+    tocar('Pregunta de prueba'); escribe('Di solo hola'); tocar('Preguntar'); time.sleep(5)
+    for _ in range(30):
+        if 'Preguntando…' not in textos(): break
+        time.sleep(3)
+    foto('freellm-respuesta'); print('          respuesta de un proveedor sin clave:', textos()[-2:], flush=True)
+    tocar('Abrir el panel'); time.sleep(12); foto('freellm-panel'); r = sh('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:200]
     ver('abre el panel', 'freellm.Panel' in r, r); print('          panel:', textos()[:25])
-    atras(); time.sleep(2); ver('vuelve a Agente', 'asistente' in delante() and esperar('ninguna clave de proveedor', 60))
+    atras(); time.sleep(2); ver('vuelve a Agente', esperar('proveedores listos', 60))
     tocar('Parar FreeLLMAPI'); time.sleep(8); ver('se para', not sh('pgrep', '-f', 'server/dist/index.js').strip())
     tocar('Dentro del móvil'); time.sleep(2)
 

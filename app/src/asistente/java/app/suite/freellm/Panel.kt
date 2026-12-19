@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.suite.core.FreeLlm
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -103,16 +104,29 @@ fun PanelIncluido(f: FreeLlm) {
         }
     }
 
-    // Al entrar y al volver del panel: lo arranca y cuenta las claves que tiene.
-    LaunchedEffect(vez) { hacer("Poniendo en marcha FreeLLMAPI…", { f.claves { ocupado = it } }) { claves = it } }
+    // Al entrar y al volver del panel: lo arranca y cuenta los proveedores que tiene listos. La primera vez
+    // tarda unos segundos en activar los que no piden clave, así que se vuelve a mirar mientras no haya ninguno.
+    LaunchedEffect(vez) {
+        ocupado = "Poniendo en marcha FreeLLMAPI…"
+        mensaje = ""
+        var n: Int? = null
+        for (intento in 0 until 12) {
+            val r = withContext(Dispatchers.IO) { runCatching { f.claves { ocupado = it } } }
+            ocupado = null
+            n = r.getOrElse { mensaje = it.message ?: "Ha fallado"; null }
+            claves = n
+            if (n != 0) break
+            delay(3_000)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("FreeLLMAPI ${f.version} va dentro de Agente. Reparte tus preguntas entre los planes gratuitos de varios proveedores de internet: solo tienes que poner la clave de los que quieras usar.", style = MaterialTheme.typography.bodyLarge)
+        Text("FreeLLMAPI ${f.version} va dentro de Agente. Reparte tus preguntas entre los planes gratuitos de muchos proveedores de internet. Algunos no piden clave y los activa él solo; para los demás, pon en el panel la clave de los que quieras usar.", style = MaterialTheme.typography.bodyLarge)
         when (val n = claves) {
             null -> {}
-            0 -> Text("Todavía no tiene ninguna clave de proveedor. Sin ellas no puede contestar.", color = MaterialTheme.colorScheme.error)
-            1 -> Text("Tiene 1 clave de proveedor.")
-            else -> Text("Tiene $n claves de proveedores.")
+            0 -> Text("Todavía no tiene ningún proveedor listo. La primera vez necesita internet y unos segundos para activar los que no piden clave.", color = MaterialTheme.colorScheme.error)
+            1 -> Text("Tiene 1 proveedor listo.")
+            else -> Text("Tiene $n proveedores listos.")
         }
         Button(
             onClick = { hacer("Abriendo el panel…", { f.panel { ocupado = it } }) { (u, s) -> panel.launch(Intent(contexto, Panel::class.java).putExtra("url", u).putExtra("ficha", s)) } },

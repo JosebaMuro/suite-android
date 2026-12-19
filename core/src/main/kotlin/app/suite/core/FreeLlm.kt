@@ -98,7 +98,10 @@ class FreeLlm(private val proceso: ProcesoIA, private val secretos: Secretos) {
         return b to ficha
     }
 
-    /** Cuántas claves de proveedores tiene puestas. Sin ninguna no puede contestar. */
+    /**
+     * Cuántos proveedores tiene listos: los que tienen clave y los que no la piden, que FreeLLMAPI activa él
+     * solo la primera vez que consigue su catálogo por internet. Sin ninguno no puede contestar.
+     */
     @Synchronized
     fun claves(aviso: (String) -> Unit = {}): Int = base(aviso).let { b -> hablar { JSONArray(conSesion(b, "keys")).length() } }
 

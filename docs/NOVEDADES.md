@@ -1,4 +1,4 @@
-**Agente ya lleva FreeLLMAPI dentro.** No hay que instalar nada más ni crear ninguna cuenta: en **Ajustes → Asistente → FreeLLMAPI incluido** pulsas **Añadir claves de proveedores**, pegas la clave gratuita de los que quieras usar y el asistente empieza a contestar con ellos.
+**Agente ya lleva FreeLLMAPI dentro.** No hay que instalar nada más ni crear ninguna cuenta: en **Ajustes → Asistente → FreeLLMAPI incluido** el asistente empieza a contestar con los proveedores que no piden clave, que FreeLLMAPI activa él solo. Para tener más cupo y mejores modelos, pulsa **Abrir el panel** y pega la clave gratuita de los que quieras.
 
 Además:
 
@@ -41,5 +41,5 @@ Manuales de usuario y técnico, en PDF y Markdown. `SHA256SUMS.txt` tiene la hue
 - **Las facturas no tienen validez fiscal.** No incluye TicketBAI ni VERI\*FACTU.
 - **Las nóminas y los impuestos son borradores** para revisar con tu asesoría.
 - **El modelo del móvil es pequeño.** Las facturas pedidas en una frase ya no dependen de él; en lo demás puede equivocarse o preguntar de más. Lee siempre lo que vas a aceptar.
-- **Está probado en un emulador, no en un teléfono real.** Ahí FreeLLMAPI arranca, crea su cuenta y abre su panel, pero no se ha probado con claves de proveedores de verdad, ni el despertar en móviles de Xiaomi, Huawei u Oppo, que son los que más limitan el arranque de aplicaciones. Gemma 4 E4B, la GPU, la NPU y las cuentas reales de Gmail u Outlook están sin probar.
+- **Está probado en un emulador, no en un teléfono real.** Ahí FreeLLMAPI arranca, crea su cuenta, activa los proveedores sin clave y abre su panel, pero no se ha probado con claves de proveedores de verdad, ni el despertar en móviles de Xiaomi, Huawei u Oppo, que son los que más limitan el arranque de aplicaciones. Gemma 4 E4B, la GPU, la NPU y las cuentas reales de Gmail u Outlook están sin probar.
 - Cambian de nombre cuatro grupos de herramientas: las de memoria y rutinas empiezan ahora por `asistente_` en lugar de `contactos_`.
