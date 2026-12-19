@@ -61,6 +61,8 @@ jobs:
           # Las doce tienen que llevar la misma firma, o no se hablarían.
           A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           for a in *.apk; do $A/apksigner verify --print-certs "$a" | grep 'SHA-256 digest' | head -1; done | sort -u | tee firmas.txt; [ "$(wc -l < firmas.txt)" = 1 ]
+          # Con la clave puesta, tiene que ser la del proyecto: con otra, nadie podría actualizar.
+          if [ -n "$CLAVE_FIRMA" ]; then grep -qi "$(cat HUELLA_FIRMA)" firmas.txt || { echo "::error::La clave de los secretos no es la del proyecto"; exit 1; }; fi
           for a in *.apk; do echo "== $a"; $A/aapt2 dump permissions "$a" | grep uses-permission || true; done
       - uses: actions/upload-artifact@v4
         with: { name: android, path: "*.apk", compression-level: 0 }

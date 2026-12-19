@@ -9,7 +9,7 @@ D=$(mktemp -d); cd "$D"
 for u in $(gh api "repos/$R/releases/tags/$V" --jq '.assets[].browser_download_url'); do curl -fsSL -O "$u"; done
 sha256sum -c SHA256SUMS.txt > /dev/null
 for a in *.apk; do
-  apksigner sign --ks "$CLAVE" --ks-key-alias suite --ks-pass "file:$PASS" --key-pass "file:$PASS" "$a"
+  apksigner sign --ks "$CLAVE" --ks-key-alias suite --ks-pass "file:$PASS" "$a"
   apksigner verify "$a"
 done
 rm -f *.idsig
