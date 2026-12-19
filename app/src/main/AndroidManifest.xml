@@ -47,6 +47,16 @@
             android:authorities="${applicationId}.puente"
             android:exported="true" />
 
+        <!-- Con esto otra aplicación del ecosistema pone en marcha esta cuando no contesta. Ninguno de los dos hace ni enseña nada. -->
+        <receiver android:name="app.suite.Despertador" android:exported="true" />
+        <activity
+            android:name="app.suite.Despierta"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.archivos"

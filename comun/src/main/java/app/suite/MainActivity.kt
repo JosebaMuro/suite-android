@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
         }
         override val navegador get() = app.extras.navegador
         override val modeloLocal by lazy { app.extras.panelModelo(app) }
+        override val freellm by lazy { app.extras.panelFreellm(app) }
         override val tonos: (@Composable () -> Unit) = { Tonos(app) }
         override fun servidor(activo: Boolean) {
             if (activo && Build.VERSION.SDK_INT >= 33 && !tiene(Manifest.permission.POST_NOTIFICATIONS)) permisos.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))

@@ -2,6 +2,7 @@ package app.suite.motor
 
 import android.app.DownloadManager
 import android.content.Context
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.AtomicFile
 import app.suite.core.Acelerador
@@ -80,8 +81,14 @@ class GestorMotor(private val contexto: Context) {
 
     fun nombre(f: File): String = Modelos.catalogo.find { it.archivo == f.name }?.nombre ?: f.name.removeSuffix(".litertlm")
 
-    /** Descarga con el gestor del sistema: sigue con la app cerrada, se reanuda y solo usa Wi-Fi. */
-    fun descargar(m: ModeloLocal) {
+    /** La conexión de ahora se paga por lo que se gasta: datos móviles o una wifi compartida desde otro móvil. */
+    val dePago: Boolean get() = contexto.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+
+    /**
+     * Descarga con el gestor del sistema: sigue con la app cerrada y se reanuda. Con [conDatos] usa la conexión
+     * que haya, también los datos móviles; sin él espera a una wifi sin límite.
+     */
+    fun descargar(m: ModeloLocal, conDatos: Boolean) {
         check(carpeta.usableSpace > m.bytes + MARGEN) { "Faltan ${((m.bytes + MARGEN - carpeta.usableSpace) / 1e9).let { "%.1f".format(it) }} GB libres" }
         val (bytes, sha) = publicado(m.url)
         quitar()
@@ -89,11 +96,12 @@ class GestorMotor(private val contexto: Context) {
             DownloadManager.Request(Uri.parse(m.url))
                 .setTitle(m.nombre)
                 .setDescription("Modelo de IA local")
-                .setAllowedOverMetered(false)
+                .setAllowedOverMetered(conDatos)
+                .setAllowedOverRoaming(conDatos)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalFilesDir(contexto, "modelos", m.archivo)
         )
-        prefs.edit().putString("archivo", m.archivo).putLong("descarga", id).putLong("bytes", bytes).putString("sha", sha).apply()
+        prefs.edit().putString("archivo", m.archivo).putLong("descarga", id).putLong("bytes", bytes).putString("sha", sha).putBoolean("datos", conDatos).apply()
     }
 
     /** El tamaño y la huella que declara Hugging Face para el archivo, antes de redirigir a la descarga. */
@@ -123,6 +131,15 @@ class GestorMotor(private val contexto: Context) {
 
     val descargando: Boolean
         get() = consulta { it.numero(DownloadManager.COLUMN_STATUS).toInt() in setOf(DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED) } ?: false
+
+    /** El modelo del catálogo que se está descargando. */
+    val enDescarga: ModeloLocal? get() = if (!descargando) null else prefs.getString("archivo", null)?.let { a -> Modelos.catalogo.find { it.archivo == a } }
+
+    /** La descarga está detenida hasta que haya una wifi, porque se pidió sin datos móviles. */
+    val esperandoWifi: Boolean
+        get() = !prefs.getBoolean("datos", false) && consulta {
+            it.numero(DownloadManager.COLUMN_STATUS).toInt() == DownloadManager.STATUS_PAUSED && it.numero(DownloadManager.COLUMN_REASON).toInt() == DownloadManager.PAUSED_QUEUED_FOR_WIFI
+        } == true
 
     /** De 0 a 1 mientras se descarga; null si no hay descarga en marcha. */
     val progreso: Float?

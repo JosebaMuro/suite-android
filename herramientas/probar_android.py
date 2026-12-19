@@ -218,6 +218,31 @@ def mucho():
     print(f'600 artículos en {time.time() - t:.0f} s'); p = usar('facturacion_preparar', cliente='Ana Ruiz', lineas=[{'concepto': 'Pieza 0599', 'cantidad': '10'}]); ver('cruza más de 1 MB entre aplicaciones', p.get('base') == '15.00', str(p))
 
 
+def despertar():
+    """Una aplicación parada del todo vuelve a contestar sin que nadie la abra, y despertarla no quita a Agente de delante."""
+    abrir('asistente')
+    for a in ('contactos', 'inventario'): sh('am', 'force-stop', 'app.suite.' + a)
+    time.sleep(1); r = usar('contactos_buscar', texto='Ane'); ver('despierta a una aplicación parada y le pregunta', 'Etxebarria' in str(r), str(r)[:300])
+    sh('am', 'force-stop', 'app.suite.inventario'); time.sleep(1)
+    sh('am', 'start', '-n', 'app.suite.inventario/app.suite.Despierta', '-f', '0x10010000'); time.sleep(3)
+    vivo = bool(sh('pidof', 'app.suite.inventario').strip()); d = delante()
+    ver('la abre un instante sin quitar a Agente de delante', vivo and 'asistente' in d, f'vivo={vivo} delante={d}')
+
+
+def freellm():
+    """El FreeLLMAPI que va dentro arranca, crea su cuenta, dice que le faltan las claves y abre su panel con la sesión iniciada."""
+    abrir('asistente', True); tocar('Ajustes'); tocar('Qué modelo usa', exacto=False); tocar('FreeLLMAPI incluido'); t = time.time()
+    ok = esperar('ninguna clave de proveedor', 300); foto('freellm'); ver('el FreeLLMAPI incluido arranca y crea su cuenta', ok, f'{time.time() - t:.0f} s')
+    if not ok: print(sh('run-as', 'app.suite.asistente', 'tail', '-c', '1500', 'files/freellmapi/registro.txt')); return
+    ver('Node está en marcha dentro de Agente', bool(sh('pgrep', '-f', 'server/dist/index.js').strip()))
+    tocar('Pregunta de prueba'); escribe('hola'); tocar('Preguntar'); ver('sin proveedores dice que faltan las claves', esperar('Añade al menos una en su panel', 90)); foto('freellm-sin-claves')
+    tocar('Añadir claves de proveedores'); time.sleep(12); foto('freellm-panel'); r = sh('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:200]
+    ver('abre el panel', 'freellm.Panel' in r, r); print('          panel:', textos()[:25])
+    atras(); time.sleep(2); ver('vuelve a Agente', 'asistente' in delante() and esperar('ninguna clave de proveedor', 60))
+    tocar('Parar FreeLLMAPI'); time.sleep(8); ver('se para', not sh('pgrep', '-f', 'server/dist/index.js').strip())
+    tocar('Dentro del móvil'); time.sleep(2)
+
+
 def faltan():
     """Se quitan piezas y lo demás sigue, diciendo qué falta."""
     for a in ('inventario', 'correo'): print(a, adb('uninstall', 'app.suite.' + a).decode().strip())
@@ -264,9 +289,10 @@ def main(d):
     if fallos: caidas(); sys.exit('Alguna no abre: no tiene sentido seguir')
     agente()
     if CLAVE:
-        una_a_una(); seguridad()
+        una_a_una(); despertar(); seguridad()
         if '--correo' in sys.argv: cuenta(); abrir('asistente'); oficina()
         mucho()
+    freellm()
     if '--modelo' in sys.argv: modelo(sys.argv[sys.argv.index('--modelo') + 1])
     if CLAVE: abrir('asistente', True); time.sleep(3); faltan()
     n = caidas(); ver('sin cierres inesperados', n == 0, f'{n} cierres')

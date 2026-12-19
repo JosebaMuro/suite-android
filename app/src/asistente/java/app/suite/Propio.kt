@@ -2,18 +2,28 @@ package app.suite
 
 import app.suite.core.Comprobacion
 import app.suite.core.ModeloIA
+import app.suite.core.ProcesoIA
 import app.suite.core.ModeloTexto
 import app.suite.core.Resultado
 import app.suite.core.Salud
+import app.suite.core.Secretos
+import app.suite.freellm.NodoIncluido
+import app.suite.freellm.PanelIncluido
 import app.suite.motor.GestorMotor
 
-/** Lo que solo tiene Agente: el modelo dentro del móvil y el servidor para agentes de fuera. */
+/** Lo que solo tiene Agente: el modelo dentro del móvil, el FreeLLMAPI incluido y el servidor para agentes de fuera. */
 class Propio : Extras() {
     private var gestor: GestorMotor? = null
     @Synchronized private fun motor(app: SuiteApp) = gestor ?: GestorMotor(app).also { gestor = it }
 
     override fun modelo(app: SuiteApp): ModeloIA = ModeloTexto { i, t -> motor(app).responder(i, t).texto }
     override fun panelModelo(app: SuiteApp): (@androidx.compose.runtime.Composable () -> Unit) = { PanelModelo(motor(app)) }
+    @Volatile private var nodo: NodoIncluido? = null
+    override fun freellm(app: SuiteApp, secretos: Secretos): ProcesoIA? = if (NodoIncluido.hay(app)) NodoIncluido(app, secretos).also { nodo = it } else null
+    override fun panelFreellm(app: SuiteApp): (@androidx.compose.runtime.Composable () -> Unit)? {
+        val f = app.suite.plataforma.freellm ?: return null
+        return { PanelIncluido(f) }
+    }
     override fun servidor(c: android.content.Context, activo: Boolean) = ServicioAgentes.poner(c, activo)
 
     private fun bien(t: String) = Resultado(Salud.BIEN, t)
@@ -33,6 +43,10 @@ class Propio : Extras() {
             },
             Comprobacion("ajuste", "Arranque anterior", reparar = motor::olvidarEstado) {
                 motor.revisarArranque().let { if (it.isEmpty()) bien("Sin incidencias") else aviso(it.joinToString(". ")) }
+            },
+            Comprobacion("freellm", "FreeLLMAPI incluido") {
+                if (app.suite.plataforma.freellm == null) aviso("Este APK no lo trae para este procesador")
+                else bien("Versión ${nodo?.version}, " + if (nodo?.enMarcha == true) "en marcha" else "parado hasta que haga falta")
             },
             // La primera vez tras descargar calcula la huella de varios GB.
             Comprobacion("modelo", "Modelo local", plazoMs = 120_000) {

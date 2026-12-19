@@ -82,6 +82,9 @@ interface Vista {
     val hablar: ((String) -> Unit)? get() = null
     val navegador: (@Composable (url: String, alCambiar: (url: String, titulo: String) -> Unit, modifier: Modifier) -> Unit)? get() = null
     val modeloLocal: (@Composable () -> Unit)? get() = null
+
+    /** La pantalla del FreeLLMAPI que viene dentro de la aplicación, donde lo trae. */
+    val freellm: (@Composable () -> Unit)? get() = null
     val tonos: (@Composable () -> Unit)? get() = null
 
     /** Encender y apagar el servidor de agentes; en Android lo lleva un servicio. */

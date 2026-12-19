@@ -23,6 +23,14 @@
             <meta-data android:name="androidx.work.WorkManagerInitializer" tools:node="remove" />
         </provider>
 
+        <!-- El panel del FreeLLMAPI incluido. Solo se abre desde la propia aplicación. -->
+        <activity
+            android:name="app.suite.freellm.Panel"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:label="FreeLLMAPI"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name="app.suite.ServicioAgentes"
             android:exported="false"

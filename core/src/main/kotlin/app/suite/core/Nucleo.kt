@@ -21,7 +21,7 @@ enum class Riesgo {
 }
 
 /** Error que se le puede enseñar al agente tal cual. */
-class ErrorHerramienta(mensaje: String) : Exception(mensaje)
+open class ErrorHerramienta(mensaje: String) : Exception(mensaje)
 
 /**
  * Una acción que la suite ofrece al agente.

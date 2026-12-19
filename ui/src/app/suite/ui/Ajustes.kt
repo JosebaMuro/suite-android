@@ -42,7 +42,7 @@ fun Ajustes(v: Vista, nav: Navegacion) {
     androidx.compose.foundation.lazy.LazyColumn {
         item {
             val agente = s.tiene(Seccion.ASISTENTE)
-            if (agente) Fila("Asistente", "Qué modelo usa: ${if (s.general.optString("ia", "local") == "local" && v.modeloLocal != null) "el local" else s.general.optString("ia_url", "FreeLLMAPI")}") { nav.abrir("Modelo del asistente") { AjustesIA(v, nav) } }
+            if (agente) Fila("Asistente", "Qué modelo usa: ${when (s.modeloElegido()) { "local" -> "el local"; "incluido" -> "el FreeLLMAPI incluido"; else -> s.general.optString("ia_url", "FreeLLMAPI") }}") { nav.abrir("Modelo del asistente") { AjustesIA(v, nav) } }
             if (agente) Fila("Agentes externos", if (s.puerto == null) "Servidor apagado" else "Servidor encendido, ${s.nucleo.agentes.size} agentes") { nav.abrir("Agentes externos") { Agentes(v, nav) } }
             if (s.usaEmpresa) Fila("Tu empresa", s.empresa.t("nombre").ifEmpty { "Datos para facturas, nóminas e impuestos" }) { nav.abrir("Tu empresa") { Empresa(v, nav) } }
             if (s.ecosistema && !agente && !s.tiene(Seccion.DOCUMENTOS) && !s.tiene(Seccion.MULTIMEDIA)) Fila("Archivos creados", "Los que guarda esta aplicación") { nav.abrir("Archivos creados") { Creados(v, nav) } }
@@ -87,17 +87,22 @@ private fun AjustesIA(v: Vista, nav: Navegacion) {
     val s = v.suite
     val g = remember { s.general }
     val hay = v.modeloLocal != null
-    var ia by remember { mutableStateOf(g.optString("ia", if (hay) "local" else "http")) }
+    val dentro = v.freellm != null
+    var ia by remember { mutableStateOf(s.modeloElegido()) }
     var url by remember { mutableStateOf(g.optString("ia_url", "http://127.0.0.1:3001/v1")) }
     var modelo by remember { mutableStateOf(g.t("ia_modelo")) }
     var clave by remember { mutableStateOf("") }
     var propia by remember { mutableStateOf(g.optBoolean("ia_propia")) }
     var modelos by remember { mutableStateOf(emptyList<String>()) }
     val t = rememberTarea()
-    fun guardar() { s.general = s.general.put("ia", ia).put("ia_url", url.trim()).put("ia_modelo", modelo.trim()).put("ia_propia", propia); if (clave.isNotEmpty()) s.plataforma.secretos.guardar("ia", clave.trim()) }
+    fun guardar() { s.general = s.general.put("ia", ia).put("ia_url", url.trim()).put("ia_modelo", modelo.trim()).put("ia_propia", propia); if (clave.isNotEmpty()) s.plataforma.secretos.guardar("ia", clave.trim()); if (ia != "incluido") s.plataforma.freellm?.parar() }
     Pagina {
-        if (hay) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { FilterChip(ia == "local", { ia = "local"; t.hacer({ guardar() }) }, { Text("Dentro del móvil") }); FilterChip(ia == "http", { ia = "http" }, { Text("FreeLLMAPI u otro servidor") }) }
-        if (ia == "local" && hay) v.modeloLocal!!() else {
+        if (hay || dentro) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hay) FilterChip(ia == "local", { ia = "local"; t.hacer({ guardar() }) }, { Text("Dentro del móvil") })
+            if (dentro) FilterChip(ia == "incluido", { ia = "incluido"; t.hacer({ guardar() }) }, { Text("FreeLLMAPI incluido") })
+            FilterChip(ia == "http", { ia = "http" }, { Text("Otro servidor") })
+        }
+        if (ia == "local" && hay) v.modeloLocal!!() else if (ia == "incluido" && dentro) v.freellm!!() else {
             Nota("Sirve cualquier servidor compatible con OpenAI. Elige uno para rellenar su dirección.")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ url = "http://127.0.0.1:3001/v1"; modelo = "auto"; propia = false }) { Text("FreeLLMAPI") }

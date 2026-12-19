@@ -38,6 +38,9 @@ interface Plataforma {
     val medios: Medios? get() = null
     val modeloLocal: ModeloIA? get() = null
 
+    /** El FreeLLMAPI que viene dentro de la aplicación, si lo trae. */
+    val freellm: FreeLlm? get() = null
+
     /** Lo que la persona tiene que hacer en esta aplicación para que funcione, como dar un permiso. */
     fun falta(): String? = null
     fun abrir(f: File)
@@ -201,13 +204,30 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     // ---- Asistente
 
+    /** Qué modelo usa el asistente: "local" (dentro del equipo), "incluido" (el FreeLLMAPI que trae) o "http" (otro servidor). */
+    fun modeloElegido(): String {
+        val pedido = general.optString("ia", if (plataforma.modeloLocal != null) "local" else if (plataforma.freellm != null) "incluido" else "http")
+        return when {
+            pedido == "local" && plataforma.modeloLocal != null -> "local"
+            pedido == "incluido" && plataforma.freellm != null -> "incluido"
+            pedido == "local" && plataforma.freellm != null -> "incluido"
+            else -> "http"
+        }
+    }
+
     /** [tope] limita lo que puede hacer: las rutinas, que van sin nadie delante, se quedan en ESCRIBIR. */
     fun asistente(tope: Riesgo = Riesgo.CONFIRMAR): Asistente {
         runCatching { descubrir() }
         val g = general
-        val local = g.optString("ia", if (plataforma.modeloLocal != null) "local" else "http") == "local" && plataforma.modeloLocal != null
-        val m = if (local) plataforma.modeloLocal!! else ModeloHttp(g.optString("ia_url", "http://127.0.0.1:3001/v1"), g.texto("ia_modelo"), plataforma.secretos.leer("ia").orEmpty())
-        return Asistente(nucleo, Agente("Asistente", "", local || g.optBoolean("ia_propia"), Seccion.entries.associateWith { tope }), m, if (local) 10 else 24, secretaria)
+        val ia = modeloElegido()
+        val local = ia == "local"
+        val m = when (ia) {
+            "local" -> plataforma.modeloLocal!!
+            "incluido" -> plataforma.freellm!!.modelo()
+            else -> ModeloHttp(g.optString("ia_url", "http://127.0.0.1:3001/v1"), g.texto("ia_modelo"), plataforma.secretos.leer("ia").orEmpty())
+        }
+        // El FreeLLMAPI incluido reparte entre proveedores de internet: nunca cuenta como modelo propio.
+        return Asistente(nucleo, Agente("Asistente", "", local || (ia == "http" && g.optBoolean("ia_propia")), Seccion.entries.associateWith { tope }), m, if (local) 10 else 24, secretaria)
     }
 
     // ---- Correo

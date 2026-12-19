@@ -69,7 +69,8 @@ android {
     buildFeatures { compose = true; resValues = true }
     packaging {
         // Comprimidas dentro del APK: se descarga menos, y el motor las carga desde nativeLibraryDir.
-        jniLibs { useLegacyPackaging = true }
+        // Node y sus bibliotecas ya vienen sin símbolos: que nadie los toque.
+        jniLibs { useLegacyPackaging = true; keepDebugSymbols += setOf("**/libnode_exec.so", "**/libtx_*.so") }
         resources { excludes += setOf("META-INF/NOTICE.md", "META-INF/LICENSE.md", "META-INF/DEPENDENCIES") }
     }
     if (project.hasProperty("prueba")) rootProject.file("herramientas/prueba_android").let { d ->
@@ -78,6 +79,8 @@ android {
     }
     // Agente enseña todos los avatares; las demás, solo el suyo.
     sourceSets["asistente"].assets.srcDir(rootProject.file("avatares"))
+    sourceSets["asistente"].assets.srcDir(file("build/freellmapi/assets"))
+    sourceSets["asistente"].jniLibs.srcDir(file("build/freellmapi/lib"))
     piezas.keys.filter { it != "asistente" }.forEach { sourceSets[it].assets.srcDir(file("build/avatares/$it")) }
     androidResources { ignoreAssetsPattern = "!animations:!avatar.webp:!avatar.json" }
     lint { checkReleaseBuilds = false }
@@ -87,6 +90,43 @@ val avatares = piezas.keys.filter { it != "asistente" }.map { id ->
     tasks.register<Sync>("avatar${id.replaceFirstChar(Char::uppercase)}") { from(rootProject.file("avatares")) { include("$id/cuadros/**") }; into(layout.buildDirectory.dir("avatares/$id")) }
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(avatares) }
+
+/**
+ * FreeLLMAPI y Node para Android, tal como los publica el proyecto Freellmapi-apk. Van solo dentro de Agente.
+ * Para actualizarlos, publica allí una versión nueva y cambia aquí la versión y las sumas.
+ */
+val freellmapi = tasks.register("freellmapi") {
+    val version = "0.16.55-android.2"
+    val sumas = mapOf(
+        "arm64-v8a" to "b1429339c97d45371aa5b4cbfb047776d8c450100ceebc04d966b1cd65d25035",
+        "x86_64" to "a4bbb5881259a277b6e53a6e92ceb1ccf752e4b015e48b223bace171c9c8ba35",
+    )
+    val arq = abi
+    val destino = layout.buildDirectory.dir("freellmapi")
+    inputs.property("version", version)
+    inputs.property("abi", arq)
+    outputs.dir(destino)
+    doLast {
+        val d = destino.get().asFile
+        d.deleteRecursively()
+        val suma = sumas[arq] ?: throw GradleException("No hay FreeLLMAPI para $arq")
+        val apk = File(temporaryDir, "freellmapi.apk")
+        java.net.URI("https://github.com/JosebaMuro/Freellmapi-apk/releases/download/v$version/FreeLLMAPI-$version-$arq.apk").toURL().openStream().use { e -> apk.outputStream().use { e.copyTo(it) } }
+        val real = java.security.MessageDigest.getInstance("SHA-256").digest(apk.readBytes()).joinToString("") { "%02x".format(it) }
+        if (real != suma) throw GradleException("FreeLLMAPI-$version-$arq.apk no coincide con su suma: $real")
+        java.util.zip.ZipFile(apk).use { z ->
+            fun sacar(entrada: String, a: File) {
+                a.parentFile.mkdirs()
+                z.getInputStream(z.getEntry(entrada) ?: throw GradleException("A FreeLLMAPI le falta $entrada")).use { e -> a.outputStream().use { e.copyTo(it) } }
+            }
+            for (n in listOf("server.zip", "server.version", "cacert.pem")) sacar("assets/$n", File(d, "assets/freellmapi/$n"))
+            sacar("assets/nodelibs/$arq.txt", File(d, "assets/freellmapi/nodelibs.txt"))
+            z.entries().asSequence().filter { it.name.startsWith("lib/$arq/") && it.name.endsWith(".so") }.toList().forEach { sacar(it.name, File(d, "lib/$arq/" + it.name.substringAfterLast('/'))) }
+        }
+        apk.delete()
+    }
+}
+tasks.matching { it.name.startsWith("mergeAsistente") && (it.name.endsWith("Assets") || it.name.endsWith("JniLibFolders")) }.configureEach { dependsOn(freellmapi) }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 

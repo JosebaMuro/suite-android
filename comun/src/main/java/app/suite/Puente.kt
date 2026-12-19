@@ -13,11 +13,14 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.RemoteException
+import android.os.SystemClock
 import app.suite.core.ErrorHerramienta
 import app.suite.core.Seccion
+import app.suite.core.SinContestar
 import app.suite.core.Vecinos
 import java.io.File
 import java.io.InputStream
@@ -70,6 +73,15 @@ class ProveedorPuente : ContentProvider() {
     override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
 }
 
+/**
+ * Recibe el aviso con el que otra aplicación del ecosistema pone en marcha esta. No hace nada más: basta con
+ * que el proceso arranque para que el puente conteste.
+ */
+class Despertador : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) {} }
+
+/** Lo mismo, para los móviles que no dejan arrancar aplicaciones en segundo plano: se abre sin enseñar nada y se cierra. */
+class Despierta : android.app.Activity() { override fun onCreate(b: Bundle?) { super.onCreate(b); finish() } }
+
 /** Las demás aplicaciones, vistas desde esta. */
 class VecinosAndroid(private val app: SuiteApp) : Vecinos() {
     private fun paquete(s: Seccion) = BASE + s.id
@@ -100,11 +112,46 @@ class VecinosAndroid(private val app: SuiteApp) : Vecinos() {
         }
     }
 
+    // «Unstable»: si la otra se cierra de golpe, aquí llega un error en vez de cerrarse también esta.
+    private fun cliente(a: Seccion) = app.contentResolver.acquireUnstableContentProviderClient(direccion(a))
+
+    /** Espera a que el puente de la otra conteste. En el hilo de la pantalla, casi nada: no se puede parar. */
+    private fun contesta(a: Seccion, plazo: Long): Boolean {
+        val fin = SystemClock.elapsedRealtime() + if (Looper.myLooper() == Looper.getMainLooper()) 300 else plazo
+        while (true) {
+            cliente(a)?.let { it.close(); return true }
+            if (SystemClock.elapsedRealtime() >= fin) return false
+            Thread.sleep(100)
+        }
+    }
+
+    /**
+     * Primero un aviso, que el sistema entrega aunque la aplicación esté parada. Si no basta y esta está en
+     * pantalla, la abre un instante sin enseñar nada: es lo único que algunos móviles dejan hacer.
+     */
+    override fun despertar(a: Seccion, paso: Int): Boolean = when (paso) {
+        0 -> {
+            runCatching { app.sendBroadcast(Intent(DESPIERTA).setClassName(paquete(a), "app.suite.Despertador").addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES or Intent.FLAG_RECEIVER_FOREGROUND)) }
+            contesta(a, 1_500)
+            true
+        }
+        1 -> app.visible.also { delante ->
+            if (delante) {
+                runCatching { app.startActivity(Intent(DESPIERTA).setClassName(paquete(a), "app.suite.Despierta").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+                contesta(a, 5_000)
+            }
+        }
+        else -> false
+    }
+
     private fun llamar(a: Seccion, orden: String, arg: String?, b: Bundle): Bundle {
-        // «Unstable»: si la otra se cierra de golpe, aquí llega un error en vez de cerrarse también esta.
-        val c = app.contentResolver.acquireUnstableContentProviderClient(direccion(a)) ?: throw ErrorHerramienta("${a.titulo} no contesta. Ábrela una vez y vuelve a intentarlo.")
+        val c = cliente(a) ?: throw SinContestar("${a.titulo} no contesta y no se ha podido despertar. Ábrela una vez. Si tu móvil limita el inicio automático o la batería de ${a.titulo}, permíteselo.")
         try { return c.call(orden, arg, b) ?: Bundle() }
-        catch (_: RemoteException) { throw ErrorHerramienta(if (orden == "ejecutar") "${a.titulo} se ha cerrado a mitad. Mira en ella si ha llegado a hacerse antes de repetirlo." else "${a.titulo} no contesta. Vuelve a intentarlo.") }
+        catch (_: RemoteException) {
+            // Lo que solo consulta se puede repetir; lo demás puede haber llegado a hacerse.
+            if (orden in CONSULTAS) throw SinContestar("${a.titulo} no contesta. Vuelve a intentarlo.")
+            throw ErrorHerramienta(if (orden == "ejecutar") "${a.titulo} se ha cerrado a mitad. Mira en ella si ha llegado a hacerse antes de repetirlo." else "${a.titulo} no contesta. Vuelve a intentarlo.")
+        }
         catch (_: SecurityException) { throw ErrorHerramienta("${a.titulo} no reconoce esta aplicación. Instala las dos de la misma descarga.") }
         finally { c.close() }
     }
@@ -112,19 +159,26 @@ class VecinosAndroid(private val app: SuiteApp) : Vecinos() {
     override fun enviar(a: Seccion, orden: String, datos: JSONObject) = JSONObject(sacar(llamar(a, orden, null, meter(app, datos.toString()))))
 
     override fun archivo(a: Seccion, nombre: String): InputStream {
-        val b = llamar(a, "archivo", nombre, Bundle())
+        val b = insistir(a) { llamar(a, "archivo", nombre, Bundle()) }
         b.classLoader = ParcelFileDescriptor::class.java.classLoader
         @Suppress("DEPRECATION")
         return ParcelFileDescriptor.AutoCloseInputStream(b.getParcelable("f") ?: throw ErrorHerramienta(b.getString("error") ?: "No existe «$nombre»."))
     }
 
     override fun traerDelante(a: Seccion) = app.lanzar(Intent().setClassName(paquete(a), "app.suite.MainActivity"))
+
+    private companion object {
+        const val DESPIERTA = "app.suite.DESPIERTA"
+        val CONSULTAS = setOf("herramientas", "estado", "resumen", "tabla", "empresa", "archivos", "archivo")
+    }
 }
 
 /** Lo que solo tiene una de las aplicaciones. Cada una lo define en su clase `app.suite.Propio`. */
 open class Extras {
     open fun modelo(app: SuiteApp): app.suite.core.ModeloIA? = null
     open fun panelModelo(app: SuiteApp): (@androidx.compose.runtime.Composable () -> Unit)? = null
+    open fun freellm(app: SuiteApp, secretos: app.suite.core.Secretos): app.suite.core.ProcesoIA? = null
+    open fun panelFreellm(app: SuiteApp): (@androidx.compose.runtime.Composable () -> Unit)? = null
     open fun medios(app: SuiteApp): app.suite.core.Medios? = null
     open val navegador: (@androidx.compose.runtime.Composable (String, (String, String) -> Unit, androidx.compose.ui.Modifier) -> Unit)? = null
     open fun comprobaciones(app: SuiteApp): List<app.suite.core.Comprobacion> = emptyList()

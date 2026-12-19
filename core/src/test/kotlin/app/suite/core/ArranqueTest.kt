@@ -21,6 +21,13 @@ class ArranqueTest {
         assertEquals("gemma-4-e4b", Modelos.recomendado(11.3)?.id)
     }
 
+    @Test fun conDatosMovilesSePreguntaYConWifiNo() {
+        val m = Modelos.catalogo.first()
+        assertNull(Modelos.avisoDatos(m, dePago = false))
+        val t = Modelos.avisoDatos(m, dePago = true)!!
+        assertTrue("2,5 GB" in t && "tarifa de datos" in t, t)
+    }
+
     @Test fun laNpuSoloConModelosDeEseChip() {
         assertEquals(listOf(Acelerador.GPU, Acelerador.CPU), Modelos.orden("gemma-4-E2B-it.litertlm", "Tensor G5"))
         assertEquals(Acelerador.NPU, Modelos.orden("gemma-4-E2B-it_Google_Tensor_G5.litertlm", "Tensor G5").first())

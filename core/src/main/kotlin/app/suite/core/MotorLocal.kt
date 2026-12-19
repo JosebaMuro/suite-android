@@ -28,6 +28,14 @@ object Modelos {
             "$HF/gemma-4-E4B-it-litert-lm/resolve/b36a48015f01c40eb6f973fc4dd3b7e67d1f734e/gemma-4-E4B-it.litertlm", 3_486_040_064, 10.0),
     )
 
+    /**
+     * Lo que hay que preguntar antes de descargar por una conexión que se paga por lo que se gasta (datos
+     * móviles o una wifi compartida desde otro móvil). null si la conexión no tiene límite y se descarga sin más.
+     */
+    fun avisoDatos(m: ModeloLocal, dePago: Boolean): String? = if (!dePago) null else
+        "${m.nombre} ocupa ${"%.1f".format(java.util.Locale.ROOT, m.bytes / 1e9).replace('.', ',')} GB y ahora no estás en una wifi sin límite: se descontará de tu tarifa de datos. " +
+            "Puedes descargarlo ya o dejarlo en espera hasta que haya wifi."
+
     /** El mayor que cabe; null si el móvil no llega ni al más pequeño. */
     fun recomendado(ramGb: Double): ModeloLocal? = catalogo.lastOrNull { ramGb >= it.ramMinimaGb }
 

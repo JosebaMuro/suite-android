@@ -15,6 +15,7 @@ import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import app.suite.core.Copias
 import app.suite.core.ErrorHerramienta
+import app.suite.core.FreeLlm
 import app.suite.core.Fuente
 import app.suite.core.Imagen
 import app.suite.core.Imagenes
@@ -43,6 +44,7 @@ class PlataformaAndroid(private val app: SuiteApp) : Plataforma {
     override val telefono: Telefono? = if (app.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) TelefonoAndroid(app) else null
     override val medios: Medios? = app.extras.medios(app)
     override val modeloLocal: ModeloIA? = app.extras.modelo(app)
+    override val freellm: FreeLlm? by lazy { app.extras.freellm(app, secretos)?.let { FreeLlm(it, secretos) } }
 
     override fun falta(): String? = when {
         app.pieza == Seccion.CONTACTOS && !app.tiene(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS) -> "ábrela y dale permiso para ver los contactos"

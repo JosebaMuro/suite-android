@@ -22,6 +22,9 @@ class EcosistemaTest {
         val abiertas = ArrayList<String>()
         var sinRed = false
         var sinContestar: Seccion? = null
+        /** Dormidas: no reciben nada hasta que se las despierta con el paso que aquí se dice (99: no hay manera). */
+        val dormidas = HashMap<Seccion, Int>()
+        val despertadas = ArrayList<String>()
         private val raiz = Files.createTempDirectory("eco").toFile()
 
         fun instalar(vararg ss: Seccion) = ss.forEach { s ->
@@ -29,6 +32,7 @@ class EcosistemaTest {
                 override fun instaladas() = apps.keys - s
                 override fun sello(a: Seccion) = "1-${System.identityHashCode(apps[a])}"
                 override fun enviar(a: Seccion, orden: String, datos: JSONObject): JSONObject {
+                    if (a in dormidas) throw SinContestar("${a.titulo} no contesta. Ábrela una vez y vuelve a intentarlo.")
                     llamadas += "$s>$a:$orden"
                     if (a == sinContestar) throw ErrorHerramienta("${a.titulo} no contesta.")
                     // Como en Android: lo que viaja es texto, en otro hilo.
@@ -38,6 +42,11 @@ class EcosistemaTest {
                     return JSONObject(r)
                 }
                 override fun archivo(a: Seccion, nombre: String): InputStream = apps[a]!!.puente.archivo(nombre).inputStream()
+                override fun despertar(a: Seccion, paso: Int): Boolean {
+                    despertadas += "$a $paso"
+                    if (paso >= (dormidas[a] ?: 0)) dormidas.remove(a)
+                    return paso < 2
+                }
                 override fun traerDelante(a: Seccion) { abiertas += "$a ${apps[a]!!.pedido}" }
             }
             apps[s] = Suite(File(raiz, s.id), "2.0.0", PlataformaPrueba(), setOf(s), red)
@@ -130,6 +139,31 @@ class EcosistemaTest {
         assertTrue(m[Seccion.FACTURACION].almacen.listar("clientes").isEmpty(), "no queda un cliente a medias")
         val id = (m.agente("facturacion_preparar", "cliente" to "ana gil", "lineas" to lineas(linea("Reja", "1", "1"))).first as JSONObject).getString("id")
         assertTrue("Correo" in assertFailsWith<ErrorHerramienta> { m.agente("facturacion_enviar", "id" to id) }.message!!)
+    }
+
+    @Test fun `despierta a la que no contesta y sigue con el trabajo`() {
+        val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.INVENTARIO) }
+        contacto(m, "nombre" to "Ana", "apellidos" to "Ruiz")
+        // Contactos se despierta a la primera; Inventario necesita que se la abra, que es el segundo paso.
+        m.dormidas[Seccion.CONTACTOS] = 0; m.dormidas[Seccion.INVENTARIO] = 1
+        val (r, _) = m.agente("contactos_buscar", "texto" to "Ana")
+        assertTrue("Ruiz" in r.toString(), r.toString())
+        assertEquals("2.0.0", m[Seccion.ASISTENTE].vecinos.pedir(Seccion.INVENTARIO, "estado").getString("version"))
+        assertTrue("CONTACTOS 0" in m.despertadas && "INVENTARIO 0" in m.despertadas && "INVENTARIO 1" in m.despertadas, m.despertadas.toString())
+        assertTrue(m.dormidas.isEmpty())
+        // La orden solo llega una vez a la aplicación: lo que se repite es el intento que no llegó.
+        assertEquals(1, m.llamadas.count { it.endsWith(">CONTACTOS:ejecutar") })
+    }
+
+    @Test fun `si no hay manera de despertarla lo dice y lo demas sigue`() {
+        val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.INVENTARIO) }
+        contacto(m, "nombre" to "Ana", "apellidos" to "Ruiz")
+        m[Seccion.ASISTENTE].descubrir()
+        m.dormidas[Seccion.INVENTARIO] = 99
+        val e = assertFailsWith<SinContestar> { m[Seccion.ASISTENTE].vecinos.pedir(Seccion.INVENTARIO, "estado") }
+        assertTrue("Inventario no contesta" in e.message!!, e.message)
+        assertEquals(listOf("INVENTARIO 0", "INVENTARIO 1", "INVENTARIO 2"), m.despertadas) // prueba todo lo que hay y para
+        assertTrue("Ruiz" in m.agente("contactos_buscar", "texto" to "Ana").first.toString())
     }
 
     @Test fun `las existencias se descuentan una vez aunque Inventario no conteste`() {

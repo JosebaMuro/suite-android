@@ -23,10 +23,14 @@ class ModeloHttp(private val url: String, private val modelo: String, private va
             if (cuerpo != null) { c.doOutput = true; c.setRequestProperty("Content-Type", "application/json"); c.outputStream.use { it.write(cuerpo.toString().toByteArray()) } }
             val k = c.responseCode
             val t = (if (k < 400) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
+            val detalle = runCatching { JSONObject(t).getJSONObject("error") }.getOrNull()
+            // FreeLLMAPI sin ningún proveedor: reintentar no lo arregla.
+            if (k >= 400 && (detalle?.optString("code") == "no_providers_configured" || "usable provider key" in detalle?.optString("message").orEmpty()))
+                throw ErrorHerramienta("FreeLLMAPI aún no tiene claves de proveedores. Añade al menos una en su panel.")
             if (k >= 400) throw ErrorHerramienta(when (k) {
                 401, 403 -> "El modelo rechaza la clave. Revísala en Ajustes."
                 429 -> "El modelo ha llegado a su límite de uso. Prueba dentro de un rato."
-                else -> "El modelo responde con un error $k. ${runCatching { JSONObject(t).getJSONObject("error").getString("message") }.getOrDefault(t).take(200)}"
+                else -> "El modelo responde con un error $k. ${(detalle?.optString("message")?.ifEmpty { null } ?: t).take(200)}"
             })
             return JSONObject(t)
         } catch (e: IOException) {
@@ -93,6 +97,9 @@ class ModeloTexto(private val generar: (instrucciones: String, texto: String) ->
 /** Conversación con el modelo elegido, que trabaja con las mismas herramientas y permisos que un agente externo. */
 class Asistente(private val nucleo: Nucleo, private val agente: Agente, private val modelo: ModeloIA, private val maximo: Int, private val secretaria: Secretaria? = null) {
     val mensajes = ArrayList<JSONObject>()
+
+    /** Si el modelo es de la persona. Solo entonces ve las secciones con datos personales o fiscales. */
+    val veSensible: Boolean get() = agente.local
 
     /** Devuelve la respuesta. [aviso] recibe el nombre de cada herramienta que usa. */
     fun preguntar(texto: String, aviso: (String) -> Unit = {}): String {

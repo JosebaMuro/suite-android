@@ -31,6 +31,9 @@ interface Datos {
  * Las demás aplicaciones del ecosistema instaladas en el mismo equipo. Cada sistema pone el medio de
  * transporte; en el escritorio no hay vecinas, porque todo va en un solo programa.
  */
+/** La aplicación ni siquiera ha recibido la orden: se puede repetir sin miedo a hacerla dos veces. */
+class SinContestar(mensaje: String) : ErrorHerramienta(mensaje)
+
 abstract class Vecinos {
     /** Se avisa cuando cambian los datos de una vecina, o cuando se instala o se quita. */
     val alCambiar = CopyOnWriteArrayList<(Seccion) -> Unit>()
@@ -47,9 +50,21 @@ abstract class Vecinos {
 
     fun pedir(a: Seccion, orden: String, datos: JSONObject = JSONObject()): JSONObject {
         if (a !in instaladas()) throw ErrorHerramienta("Para esto hace falta instalar la aplicación ${a.titulo}.")
-        val r = enviar(a, orden, datos)
+        val r = insistir(a) { enviar(a, orden, datos) }
         if (r.has("error")) throw ErrorHerramienta(r.texto("error"))
         return r
+    }
+
+    /**
+     * Intenta poner en marcha una aplicación que no contesta y espera a que lo haga. [paso] empieza en 0, que es
+     * lo más discreto, y crece con cada intento. Devuelve false cuando ya no queda nada por probar.
+     */
+    protected open fun despertar(a: Seccion, paso: Int): Boolean = false
+
+    /** Si la aplicación no llega a recibir la orden, la despierta y la repite. */
+    protected fun <T> insistir(a: Seccion, hacer: () -> T): T {
+        var paso = 0
+        while (true) try { return hacer() } catch (e: SinContestar) { if (paso >= 4 || !despertar(a, paso++)) throw e }
     }
 
     fun mostrar(a: Seccion, que: JSONObject = JSONObject()) { pedir(a, "pantalla", que); traerDelante(a) }

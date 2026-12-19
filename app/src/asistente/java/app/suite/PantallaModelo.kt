@@ -43,6 +43,8 @@ fun PanelModelo(motor: GestorMotor) {
     var mensaje by rememberSaveable { mutableStateOf("") }
     var pregunta by rememberSaveable { mutableStateOf("") }
     var quitando by remember { mutableStateOf(false) }
+    var espera by remember { mutableStateOf(false) }
+    var conDatos by remember { mutableStateOf<app.suite.core.ModeloLocal?>(null) }
 
     fun hacer(que: String, tarea: () -> String) {
         ocupado = que
@@ -61,8 +63,10 @@ fun PanelModelo(motor: GestorMotor) {
     LaunchedEffect(progreso != null) {
         while (progreso != null) {
             delay(1_000)
+            espera = withContext(Dispatchers.IO) { motor.esperandoWifi }
             progreso = withContext(Dispatchers.IO) { motor.progreso }
         }
+        espera = false
         modelo = withContext(Dispatchers.IO) { motor.modelo }
     }
 
@@ -82,8 +86,10 @@ fun PanelModelo(motor: GestorMotor) {
         val p = progreso
         when {
             p != null -> {
-                Text("Descargando, ${(p * 100).toInt()} %. Puedes salir de la app; solo avanza con Wi-Fi.")
+                if (espera) Text("En espera: empezará cuando haya una wifi sin límite. Puedes salir de la app.")
+                else Text("Descargando, ${(p * 100).toInt()} %. Puedes salir de la app.")
                 LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                if (espera) Button(onClick = { conDatos = motor.enDescarga }, enabled = ocupado == null) { Text("Descargar ahora con datos móviles") }
                 OutlinedButton(onClick = { hacer("Cancelando…") { motor.quitar(); "" } }) { Text("Cancelar la descarga") }
             }
             m == null -> {
@@ -94,7 +100,8 @@ fun PanelModelo(motor: GestorMotor) {
                         Text(x.nombre, style = MaterialTheme.typography.titleMedium)
                         Text(x.detalle + if (x == recomendado) ". Recomendado para este móvil" else "")
                         val etiqueta = "Descargar (%.1f GB)".format(x.bytes / 1e9)
-                        val bajar = { hacer("Preparando la descarga…") { motor.descargar(x); "" } }
+                        // Con wifi se descarga sin más; con datos móviles se pregunta antes, porque son varios GB.
+                        val bajar: () -> Unit = { if (motor.dePago) { conDatos = x } else { hacer("Preparando la descarga…") { motor.descargar(x, false); "" } } }
                         if (x == recomendado) Button(onClick = bajar, enabled = ocupado == null) { Text(etiqueta) }
                         else OutlinedButton(onClick = bajar, enabled = ocupado == null) { Text(etiqueta) }
                     }
@@ -122,6 +129,16 @@ fun PanelModelo(motor: GestorMotor) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
         if (mensaje.isNotEmpty()) SelectionContainer { Text(mensaje) }
+    }
+
+    conDatos?.let { x ->
+        AlertDialog(
+            onDismissRequest = { conDatos = null },
+            title = { Text("¿Descargar con datos móviles?") },
+            text = { Text(Modelos.avisoDatos(x, true).orEmpty()) },
+            confirmButton = { TextButton(onClick = { conDatos = null; hacer("Preparando la descarga…") { motor.descargar(x, true); "" } }) { Text("Descargar ya") } },
+            dismissButton = { TextButton(onClick = { conDatos = null; if (!espera) hacer("Preparando la descarga…") { motor.descargar(x, false); "" } }) { Text("Esperar a la wifi") } },
+        )
     }
 
     if (quitando) AlertDialog(
