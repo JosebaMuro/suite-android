@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 /** Borradores para preparar los modelos. Agrupa por concepto, no por casilla: las casillas cambian cada año. */
-class Fiscal(private val a: Almacen) {
+class Fiscal(private val a: Datos) {
     class Fila(val concepto: String, val base: Dec, val cuota: Dec)
     class Borrador(val modelo: String, val titulo: String, val periodo: String, val filas: List<Fila>, val resultado: Dec, val nota: String) {
         fun json(): JSONObject = JSONObject().put("modelo", modelo).put("titulo", titulo).put("periodo", periodo).put("resultado", resultado.toPlainString())
@@ -17,7 +17,16 @@ class Fiscal(private val a: Almacen) {
     private fun compras(r: ClosedRange<String>) = a.listar("compras").filter { it.texto("fecha") in r }
     private fun List<Fila>.suma() = fold(Dec.ZERO) { s, f -> s + f.cuota }
 
-    fun borrador(modelo: String, anio: Int, trimestre: Int?, territorio: String): Borrador {
+    /** Si falta una aplicación, el borrador sale sin sus datos, pero lo dice: un cero no puede parecer un resultado. */
+    private fun sin(modelo: String): String {
+        val usa = when (modelo) { "303", "390", "347" -> listOf("ventas", "compras"); "110", "111" -> listOf("nominas", "compras"); "115" -> listOf("compras"); else -> listOf("ventas", "compras", "nominas") }
+        return usa.mapNotNull(a::falta).distinct().let { f -> if (f.isEmpty()) "" else "INCOMPLETO: no incluye los datos de ${f.joinToString(" ni ") { it.titulo }}, que no ${if (f.size == 1) "está instalada" else "están instaladas"}. " }
+    }
+
+    fun borrador(modelo: String, anio: Int, trimestre: Int?, territorio: String): Borrador =
+        calcular(modelo, anio, trimestre, territorio).let { b -> sin(modelo).let { s -> if (s.isEmpty()) b else Borrador(b.modelo, b.titulo, b.periodo, b.filas, b.resultado, s + b.nota) } }
+
+    private fun calcular(modelo: String, anio: Int, trimestre: Int?, territorio: String): Borrador {
         val anual = modelo in setOf("347", "200", "390")
         if (!anual && trimestre !in 1..4) throw ErrorHerramienta("Indica el trimestre, de 1 a 4.")
         val r = rango(anio, if (anual) null else trimestre)
@@ -85,6 +94,7 @@ class Fiscal(private val a: Almacen) {
 
     /** Libro registro en CSV con punto y coma, como lo abre Excel en español. */
     fun libro(emitidas: Boolean, anio: Int): String {
+        a.falta(if (emitidas) "ventas" else "compras")?.let { throw ErrorHerramienta("Para ese libro hace falta instalar ${it.titulo}.") }
         fun c(t: String) = if (t.any { it in ";\"\n" }) "\"${t.replace("\"", "\"\"")}\"" else if (t.startsWith("=") || t.startsWith("+") || t.startsWith("@")) "'$t" else t
         fun n(d: Dec) = d.r2().toPlainString().replace('.', ',')
         val r = rango(anio, null)

@@ -8,6 +8,8 @@ package app.suite.core
  * como local.
  */
 enum class Seccion(val id: String, val titulo: String, val resumen: String, val fase: Int, val sensible: Boolean) {
+    /** Aquí viven la conversación, la memoria, las rutinas y los agentes. En Android es la aplicación Agente. */
+    ASISTENTE("asistente", "Agente", "Asistente, memoria y rutinas", 1, true),
     CONTACTOS("contactos", "Contactos", "Agenda del teléfono", 1, true),
     TELEFONO("telefono", "Teléfono", "Marcador, llamadas y tonos", 1, true),
     PROVEEDORES("proveedores", "Proveedores", "Fichas, precios y condiciones", 2, false),
@@ -21,6 +23,8 @@ enum class Seccion(val id: String, val titulo: String, val resumen: String, val 
     MULTIMEDIA("multimedia", "Multimedia", "Imagen, audio y vídeo", 5, false);
 
     companion object {
+        /** Las de trabajo, sin el propio asistente. */
+        val deOficina: List<Seccion> get() = entries - ASISTENTE
         fun deId(id: String): Seccion? = entries.find { it.id == id }
     }
 }

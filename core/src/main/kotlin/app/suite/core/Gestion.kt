@@ -15,7 +15,7 @@ internal fun Dec.pct(p: Dec): Dec = (this * p).divide(CIEN, 10, RoundingMode.HAL
 private val CIEN = Dec(100)
 
 /** Ventas, existencias y precios. */
-class Gestion(private val a: Almacen) {
+class Gestion(private val a: Datos) {
 
     class Cuota(val tipo: Dec, val base: Dec, val cuota: Dec)
     class Totales(val ivas: List<Cuota>, val base: Dec, val iva: Dec, val irpf: Dec) { val total: Dec get() = base + iva - irpf }
@@ -30,13 +30,17 @@ class Gestion(private val a: Almacen) {
         return a.guardar("ventas", f.put("estado", "borrador"))
     }
 
+    private fun serie(v: JSONObject) = (if (v.has("rectifica")) "R" else v.texto("tipo").take(1)) + "-" + v.texto("fecha").take(4)
+
+    /** El número que tomaría un borrador si se emitiera ahora. */
+    fun proximo(v: JSONObject): String = serie(v).let { s -> "$s-%04d".format(a.recorrer("ventas") { l -> l.filter { it.texto("serie") == s }.maxOfOrNull { it.getInt("orden") } ?: 0 } + 1) }
+
     /** Le da número, lo bloquea y, si es un albarán o una factura directa, descuenta las existencias. */
     fun emitir(id: String): JSONObject = a.transaccion {
         val v = venta(id)
         if (v.optString("estado", "borrador") != "borrador") throw ErrorHerramienta("Ya está emitido.")
         val tipo = v.texto("tipo")
-        val anio = v.texto("fecha").take(4)
-        val serie = (if (v.has("rectifica")) "R" else tipo.take(1)) + "-" + anio
+        val serie = serie(v)
         val anteriores = a.listar("ventas").filter { it.texto("serie") == serie }
         anteriores.maxOfOrNull { it.texto("fecha") }?.let {
             if (tipo == "Factura" && v.texto("fecha") < it) throw ErrorHerramienta("La fecha no puede ser anterior a la de la última factura (${Formato.dia(it)}).")
@@ -48,7 +52,7 @@ class Gestion(private val a: Almacen) {
         v.put("huella", huella(v))
         if (tipo == "Albarán" || tipo == "Factura" && a.leer("ventas", v.texto("origen"))?.texto("tipo") != "Albarán") {
             for (l in v.getJSONArray("lineas").objetos()) if (l.texto("articulo").isNotEmpty())
-                mover(l.texto("articulo"), l.dec("cantidad").negate(), v.texto("fecha"), "$tipo ${v.texto("numero")}")
+                a.entregar("movimientos", movimiento(l.texto("articulo"), l.dec("cantidad").negate(), v.texto("fecha"), "$tipo ${v.texto("numero")}"))
         }
         a.guardar("ventas", v)
         v
@@ -107,8 +111,11 @@ class Gestion(private val a: Almacen) {
     fun mover(articulo: String, cantidad: Dec, fecha: String, motivo: String): String {
         a.leer("articulos", articulo) ?: throw ErrorHerramienta("No existe ese artículo.")
         if (cantidad.signum() == 0) throw ErrorHerramienta("La cantidad no puede ser cero.")
-        return a.guardar("movimientos", JSONObject().put("articulo", articulo).put("cantidad", cantidad.stripTrailingZeros().toPlainString()).put("fecha", fecha).put("motivo", motivo))
+        return a.guardar("movimientos", movimiento(articulo, cantidad, fecha, motivo))
     }
+
+    private fun movimiento(articulo: String, cantidad: Dec, fecha: String, motivo: String) =
+        JSONObject().put("articulo", articulo).put("cantidad", cantidad.stripTrailingZeros().toPlainString()).put("fecha", fecha).put("motivo", motivo)
 
     /** Existencias de todos los artículos en una sola pasada. */
     fun existencias(): Map<String, Dec> = a.recorrer("movimientos") { s ->
