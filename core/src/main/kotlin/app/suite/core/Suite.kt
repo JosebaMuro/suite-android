@@ -381,7 +381,8 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma) 
 
     fun editarMedio(m: Medios, accion: String, fs: List<File>, desde: Double, hasta: Double): File {
         val f = fs.first()
-        val d = Archivos.libre(multimedia, if (accion == "extraer_audio") f.nameWithoutExtension + ".m4a" else f.name)
+        val audio = accion == "extraer_audio" || f.extension.lowercase() in setOf("m4a", "mp3", "aac", "wav", "ogg")
+        val d = Archivos.libre(multimedia, f.nameWithoutExtension + if (audio) ".m4a" else ".mp4")
         when (accion) {
             "recortar" -> { if (desde < 0 || hasta <= desde) throw ErrorHerramienta("El final tiene que ir después del principio."); m.recortar(f, desde, hasta, d) }
             "extraer_audio" -> m.extraerAudio(f, d)

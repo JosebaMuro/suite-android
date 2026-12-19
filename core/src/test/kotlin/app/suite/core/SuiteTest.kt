@@ -208,6 +208,8 @@ class SuiteTest {
         assertEquals(listOf(b, r, n, v), i.girar().px.toList()); assertEquals(i.px.toList(), i.girar().girar().girar().girar().px.toList()); assertEquals(listOf(v, r, n, b), i.voltear().px.toList())
         assertEquals(i.px.toList(), i.ajustar().px.toList()); assertEquals(listOf(v), i.recortar(1, 0, 1, 1).px.toList()); assertFailsWith<ErrorHerramienta> { i.recortar(1, 1, 2, 1) }
         assertEquals(0xFF7F7F3F.toInt(), i.redimensionar(1, 1).px[0]); assertEquals(16, i.redimensionar(4, 4).px.size)
+        val g = Imagen(3, 2, IntArray(6) { it }); (1..8).forEach { k -> val e = g.enderezar(k); assertEquals(if (k < 5) 3 else 2, e.ancho) }; assertEquals(listOf(3, 0, 4, 1, 5, 2), g.enderezar(6).px.toList()); assertEquals(listOf(0, 3, 1, 4, 2, 5), g.enderezar(5).px.toList())
+        assertEquals(1, Imagen.orientacion(ByteArray(0)))
         assertEquals(n, i.filtro("negativo").px[2]); Imagen.FILTROS.forEach { assertEquals(4, i.filtro(it).px.size) }
     }
 

@@ -120,6 +120,9 @@ class Nucleo(private val confirmador: Confirmador = Confirmador { _, _, _ -> fal
 
     fun visiblesPara(a: Agente): List<Herramienta> = herramientas.values.filter(a::puede).sortedBy { it.nombre }
 
+    /** El nombre legible de una herramienta, para enseñar lo que está haciendo el asistente. */
+    fun titulo(nombre: String): String = herramientas[nombre]?.descripcion?.substringBefore('.') ?: nombre
+
     fun actividad(): List<Anotacion> = synchronized(registro) { registro.toList() }
 
     fun ejecutar(a: Agente, nombre: String, args: JSONObject): Any {

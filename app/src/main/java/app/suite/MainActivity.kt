@@ -1,180 +1,115 @@
 package app.suite
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import app.suite.core.Resultado
-import app.suite.core.Salud
+import androidx.lifecycle.lifecycleScope
+import app.suite.core.Archivos
+import app.suite.core.Imagen
 import app.suite.core.Seccion
+import app.suite.ui.App
+import app.suite.ui.Vista
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-
-private enum class Pantalla { ARRANQUE, INICIO, CHEQUEO, MODELO }
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    private val app get() = application as SuiteApp
+    private var trasElegir: ((List<Uri>) -> Unit)? = null
+    private var trasPermiso: (() -> Unit)? = null
+    private var trasDictar: ((String) -> Unit)? = null
+    private var guardando: File? = null
+    private var voz: TextToSpeech? = null
+
+    private val elegir = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { u -> trasElegir?.invoke(u); trasElegir = null }
+    private val permisos = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { trasPermiso?.invoke(); trasPermiso = null }
+    private val escuchar = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { trasDictar?.invoke(it) }; trasDictar = null }
+
+    override fun onCreate(s: Bundle?) {
+        super.onCreate(s)
         enableEdgeToEdge()
-        val app = application as SuiteApp
-        setContent {
-            val colores = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFF8FCBDD)) else lightColorScheme(primary = Color(0xFF1F4E5F))
-            MaterialTheme(colorScheme = colores) {
-                // Si el proceso ya pasó el autochequeo (por ejemplo, al girar), no se repite.
-                var pantalla by rememberSaveable { mutableStateOf(Pantalla.ARRANQUE) }
-                if (pantalla == Pantalla.ARRANQUE && app.autochequeo.ultimo.isNotEmpty()) pantalla = Pantalla.INICIO
-                if (pantalla != Pantalla.ARRANQUE && app.autochequeo.ultimo.isEmpty()) pantalla = Pantalla.ARRANQUE
-                BackHandler(pantalla == Pantalla.CHEQUEO || pantalla == Pantalla.MODELO) { pantalla = Pantalla.INICIO }
-                Scaffold { borde ->
-                    val m = Modifier.padding(borde)
-                    when (pantalla) {
-                        Pantalla.ARRANQUE -> Chequeo(app, m, alArrancar = true) { pantalla = Pantalla.INICIO }
-                        Pantalla.CHEQUEO -> Chequeo(app, m, alArrancar = false) { pantalla = Pantalla.INICIO }
-                        Pantalla.MODELO -> PantallaModelo(app.motor, m) { pantalla = Pantalla.INICIO }
-                        Pantalla.INICIO -> Inicio(app, m, { pantalla = Pantalla.CHEQUEO }, { pantalla = Pantalla.MODELO })
-                    }
+        if (app.autochequeo.ultimo.isEmpty()) lifecycleScope.launch(Dispatchers.IO) { if (app.suite.general.optBoolean("servidor")) withContext(Dispatchers.Main) { runCatching { ServicioAgentes.poner(app, true) } } }
+        val v = VistaAndroid()
+        setContent { App(v) }
+    }
+
+    override fun onStart() { super.onStart(); app.visible = true; app.vigilar(this, true); Avisos.confirmaciones(app, null) }
+    override fun onStop() { app.visible = false; app.vigilar(this, false); if (app.autochequeo.ultimo.isNotEmpty()) Avisos.confirmaciones(app, app.suite.pendientes.firstOrNull()); super.onStop() }
+    override fun onDestroy() { voz?.shutdown(); super.onDestroy() }
+
+    private inner class VistaAndroid : Vista {
+        override val suite get() = app.suite
+        override val autochequeo get() = app.autochequeo
+        override fun recurso(ruta: String): ByteArray? = try { assets.open(ruta).use { it.readBytes() } } catch (_: java.io.IOException) { null }
+        override fun decodificar(b: ByteArray): ImageBitmap? = BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
+        override fun dibujar(i: Imagen): ImageBitmap = Bitmap.createBitmap(i.px, i.ancho, i.alto, Bitmap.Config.ARGB_8888).asImageBitmap()
+
+        override fun importar(carpeta: File, alTerminar: (List<File>) -> Unit) {
+            trasElegir = { us ->
+                lifecycleScope.launch {
+                    val fs = withContext(Dispatchers.IO) { us.mapNotNull { u ->
+                        val n = contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "archivo"
+                        runCatching { Archivos.libre(carpeta, n).also { f -> contentResolver.openInputStream(u)!!.use { e -> f.outputStream().use { e.copyTo(it) } } } }.getOrNull()
+                    } }
+                    if (fs.isNotEmpty()) alTerminar(fs)
                 }
             }
+            elegir.launch(arrayOf("*/*"))
         }
-    }
-}
 
-/** Al arrancar pasa las comprobaciones y sigue sola si no hay fallos; después se puede volver a consultar. */
-@Composable
-private fun Chequeo(app: SuiteApp, modifier: Modifier, alArrancar: Boolean, seguir: () -> Unit) {
-    val contexto = LocalContext.current
-    val hechos = remember { mutableStateMapOf<String, Resultado>().apply { if (!alArrancar) putAll(app.autochequeo.ultimo) } }
-    var vez by remember { mutableIntStateOf(if (alArrancar) 1 else 0) }
-    var enMarcha by remember { mutableStateOf(alArrancar) }
-    LaunchedEffect(vez) {
-        if (vez == 0) return@LaunchedEffect
-        enMarcha = true
-        hechos.clear()
-        val r = withContext(Dispatchers.IO) { app.autochequeo.ejecutar { c, x -> hechos[c.id] = x } }
-        enMarcha = false
-        if (alArrancar && vez == 1 && r.values.none { it.salud == Salud.FALLO }) { delay(700); seguir() }
-    }
-    Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Autochequeo", style = MaterialTheme.typography.headlineLarge)
-        app.autochequeo.comprobaciones.forEach { c ->
-            val r = hechos[c.id]
-            Column(Modifier.fillMaxWidth()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(c.titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        r?.let { if (it.reparado) "Reparado" else it.salud.etiqueta } ?: if (enMarcha) "…" else "",
-                        color = when (r?.salud) {
-                            Salud.FALLO -> MaterialTheme.colorScheme.error
-                            Salud.AVISO -> MaterialTheme.colorScheme.tertiary
-                            else -> MaterialTheme.colorScheme.primary
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-                if (r != null) Text(r.detalle, style = MaterialTheme.typography.bodyMedium)
+        override fun exportar(f: File) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(PlataformaAndroid.tipo(f)).putExtra(Intent.EXTRA_STREAM, PlataformaAndroid.uri(this@MainActivity, f)).also { it.clipData = ClipData.newRawUri("", PlataformaAndroid.uri(this@MainActivity, f)) }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), f.name))
+        override fun copiar(texto: String) = getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Suite", texto))
+
+        private fun necesita(s: Seccion) = when (s) {
+            Seccion.CONTACTOS -> listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS)
+            Seccion.TELEFONO -> listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.CALL_PHONE)
+            else -> emptyList()
+        }
+        override fun falta(s: Seccion): String? = if (tiene(*necesita(s).toTypedArray())) null else if (s == Seccion.CONTACTOS) "Para enseñar y cambiar los contactos del teléfono, la Suite necesita tu permiso. También te pedirá poder avisarte de las citas." else "Para marcar, llamar y ver las llamadas recientes, la Suite necesita tu permiso."
+        override fun pedir(s: Seccion, alTerminar: () -> Unit) {
+            trasPermiso = {
+                // Si Android ya no pregunta, solo se puede dar desde sus ajustes.
+                if (falta(s) != null && necesita(s).none { tiene(it) || shouldShowRequestPermissionRationale(it) }) startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                alTerminar()
             }
+            permisos.launch((necesita(s) + if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()).toTypedArray())
         }
-        if (enMarcha) LinearProgressIndicator(Modifier.fillMaxWidth())
-        else {
-            Button(onClick = seguir) { Text(if (alArrancar) "Continuar" else "Volver") }
-            TextButton(onClick = { vez++ }) { Text("Comprobar otra vez") }
-            TextButton(onClick = {
-                contexto.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Autochequeo", app.autochequeo.texto()))
-            }) { Text("Copiar el informe") }
+
+        override val dictar: ((alTerminar: (String) -> Unit) -> Unit) = { f ->
+            trasDictar = f
+            try { escuchar.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES").putExtra(RecognizerIntent.EXTRA_PROMPT, "Dime")) }
+            catch (_: android.content.ActivityNotFoundException) { trasDictar = null; android.widget.Toast.makeText(this@MainActivity, "Este móvil no tiene reconocimiento de voz", android.widget.Toast.LENGTH_LONG).show() }
         }
-    }
-}
-
-@Composable
-private fun Inicio(app: SuiteApp, modifier: Modifier, verChequeo: () -> Unit, verModelo: () -> Unit) {
-    val salud = app.autochequeo.ultimo.values.map { it.salud }
-    val avisos = salud.count { it != Salud.BIEN }
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(150.dp),
-        modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column {
-                Text("Suite", style = MaterialTheme.typography.headlineLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = verModelo) { Text("Modelo local") }
-                    TextButton(onClick = verChequeo) { Text(if (avisos == 0) "Todo bien" else if (avisos == 1) "1 aviso" else "$avisos avisos") }
-                }
-            }
+        override val hablar: (String) -> Unit = { t ->
+            fun decir(x: TextToSpeech) { x.language = Locale.forLanguageTag("es-ES"); x.speak(t.take(TextToSpeech.getMaxSpeechInputLength() - 1), TextToSpeech.QUEUE_FLUSH, null, "suite") }
+            voz?.let(::decir) ?: run { lateinit var x: TextToSpeech; x = TextToSpeech(this@MainActivity) { if (it == TextToSpeech.SUCCESS) { voz = x; runOnUiThread { decir(x) } } } }
         }
-        items(Seccion.entries, key = { it.id }) { Ficha(it) }
+        override val navegador: (@Composable (String, (String, String) -> Unit, androidx.compose.ui.Modifier) -> Unit) = { u, f, m -> Navegador(u, f, m) }
+        override val modeloLocal: (@Composable () -> Unit) = { PanelModelo(app.motor) }
+        override val tonos: (@Composable () -> Unit) = { Tonos(app) }
+        override fun servidor(activo: Boolean) {
+            if (activo && Build.VERSION.SDK_INT >= 33 && !tiene(Manifest.permission.POST_NOTIFICATIONS)) permisos.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+            ServicioAgentes.poner(this@MainActivity, activo)
+        }
+        @Composable override fun Atras(activo: Boolean, hacer: () -> Unit) = BackHandler(activo, hacer)
     }
-}
-
-@Composable
-private fun Ficha(s: Seccion) {
-    val contexto = LocalContext.current
-    val avatar = remember(s) { contexto.avatar(s) }
-    Column {
-        if (avatar != null) Image(
-            avatar, contentDescription = null,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp)),
-        )
-        Text(s.titulo, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
-        Text(s.resumen, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text("Llega en la fase ${s.fase}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-/** La imagen fija del avatar. Los estados animados llegan en la fase 1. */
-private fun Context.avatar(s: Seccion): ImageBitmap? = try {
-    assets.open("${s.id}/avatar.webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
-} catch (_: IOException) {
-    null
 }

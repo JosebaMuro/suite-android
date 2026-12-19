@@ -81,5 +81,31 @@ class Imagen(val ancho: Int, val alto: Int, val px: IntArray) {
         return Imagen(ancho, alto, pasada(pasada(px, ancho, alto), alto, ancho))
     }
 
-    companion object { val FILTROS = listOf("grises", "sepia", "negativo", "enfocar", "desenfocar") }
+    /** Endereza una foto según el código de orientación EXIF, de 1 a 8. */
+    fun enderezar(o: Int): Imagen = when (o) { 2 -> voltear(); 3 -> girar().girar(); 4 -> girar().girar().voltear(); 5 -> girar().voltear(); 6 -> girar(); 7 -> girar().girar().girar().voltear(); 8 -> girar().girar().girar(); else -> this }
+
+    companion object {
+        /** La orientación que la cámara apunta en un JPEG; 1 si no dice nada. */
+        fun orientacion(b: ByteArray): Int {
+            fun u(i: Int) = b[i].toInt() and 255
+            var i = 2
+            if (b.size < 4 || u(0) != 0xFF || u(1) != 0xD8) return 1
+            while (i + 10 < b.size && u(i) == 0xFF) {
+                val largo = u(i + 2) * 256 + u(i + 3)
+                if (u(i + 1) == 0xE1 && b.copyOfRange(i + 4, i + 8).decodeToString() == "Exif") {
+                    val t = i + 10
+                    if (t + 8 > b.size) return 1
+                    val peq = u(t) == 'I'.code
+                    fun c(k: Int) = if (k + 1 >= b.size) 0 else if (peq) u(k) + u(k + 1) * 256 else u(k) * 256 + u(k + 1)
+                    val d = t + if (peq) c(t + 4) else c(t + 6)
+                    for (e in 0 until minOf(c(d), 64)) if (c(d + 2 + e * 12) == 0x112) return c(d + 10 + e * 12).takeIf { it in 1..8 } ?: 1
+                    return 1
+                }
+                if (u(i + 1) == 0xDA || largo < 2) return 1
+                i += 2 + largo
+            }
+            return 1
+        }
+
+        val FILTROS = listOf("grises", "sepia", "negativo", "enfocar", "desenfocar") }
 }

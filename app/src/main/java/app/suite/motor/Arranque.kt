@@ -6,7 +6,6 @@ import app.suite.core.Comprobacion
 import app.suite.core.Resultado
 import app.suite.core.Salud
 import app.suite.core.Seccion
-import java.io.File
 
 /** Las comprobaciones que se pasan cada vez que arranca la app. */
 object Arranque {
@@ -18,23 +17,11 @@ object Arranque {
         val movil = motor.movil
         return Autochequeo(listOf(
             Comprobacion("archivos", "Archivos de la app") {
-                val faltan = Seccion.entries.filter { app.assets.list(it.id)?.toSet()?.containsAll(listOf("avatar.json", "avatar.webp")) != true }
+                val faltan = Seccion.entries.filter { app.assets.list("${it.id}/cuadros")?.size != 8 }
                 if (faltan.isEmpty()) bien("${Seccion.entries.size} secciones completas")
                 else aviso("Falta el avatar de ${faltan.joinToString { it.titulo }}. Reinstala la app")
             },
-            Comprobacion("disco", "Almacenamiento") {
-                val prueba = File(app.filesDir, "chequeo.tmp")
-                try {
-                    prueba.writeText("suite")
-                    check(prueba.readText() == "suite") { "No se puede leer lo que se guarda" }
-                } finally {
-                    prueba.delete()
-                }
-                val gb = app.filesDir.usableSpace / 1e9
-                val t = "%.1f GB libres".format(gb)
-                if (gb < 1) aviso("$t: libera espacio") else bien(t)
-            },
-            Comprobacion("servidor", "Servidor para agentes") { Autochequeo.probarServidor(app.version) },
+            *app.suite.comprobaciones().toTypedArray(),
             Comprobacion("movil", "Móvil") {
                 val t = "${movil.chip}, ${"%.0f".format(movil.ramGb)} GB de memoria, " + if (movil.gpu) "GPU disponible" else "sin GPU compatible"
                 when {
