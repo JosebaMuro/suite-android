@@ -251,7 +251,7 @@ def modelo(f):
     for k, (t, total) in enumerate(casos):
         antes = len(glob.glob('/tmp/correo/enviado/*')); r, v = preguntar(t, 300, 'si'); foto(f'ia-factura-{k}'); n = len(glob.glob('/tmp/correo/enviado/*')) - antes
         ok = n == 1 and f'Total {total}' in v; bien += ok; print('   ', 'SÍ ' if ok else 'NO ', t, '| enviados', n, '| total', re.findall(r'Total ([\d.,]+)', v), '|', r[:300], flush=True)
-    ver('el modelo del móvil hace facturas y las manda', bien >= 3, f'{bien} de {len(casos)}')
+    ver('hace las facturas pedidas hablando y las manda', bien >= 4, f'{bien} de {len(casos)}')
 
 
 def main(d):

@@ -37,6 +37,9 @@ android {
                 applicationId = "app.suite.$id"
                 resValue("string", "app_name", nombre)
                 // Solo Agente, que habla con modelos de tu red, y el Navegador admiten conexiones sin cifrar.
+                // Cada una conserva solo lo que ella busca por su nombre.
+                if (id == "correo") proguardFile("reglas-correo.pro")
+                if (id == "asistente") proguardFile("reglas-agente.pro")
                 manifestPlaceholders["claro"] = (id == "asistente" || id == "navegador").toString()
             }
         }
@@ -53,6 +56,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true // quita lo que cada aplicación no usa
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "reglas.pro")
             // Sin la clave propia se firman con la de depuración: todas con la misma, que es lo que deja que se hablen.
             signingConfig = signingConfigs.getByName(if (rutaClave != null) "suite" else "debug")
@@ -72,10 +76,17 @@ android {
         sourceSets["release"].manifest.srcFile(File(d, "AndroidManifest.xml"))
         sourceSets["release"].res.srcDir(File(d, "res"))
     }
-    sourceSets["main"].assets.srcDir(rootProject.file("avatares"))
-    androidResources { ignoreAssetsPattern = "!animations" }
+    // Agente enseña todos los avatares; las demás, solo el suyo.
+    sourceSets["asistente"].assets.srcDir(rootProject.file("avatares"))
+    piezas.keys.filter { it != "asistente" }.forEach { sourceSets[it].assets.srcDir(file("build/avatares/$it")) }
+    androidResources { ignoreAssetsPattern = "!animations:!avatar.webp:!avatar.json" }
     lint { checkReleaseBuilds = false }
 }
+
+val avatares = piezas.keys.filter { it != "asistente" }.map { id ->
+    tasks.register<Sync>("avatar${id.replaceFirstChar(Char::uppercase)}") { from(rootProject.file("avatares")) { include("$id/cuadros/**") }; into(layout.buildDirectory.dir("avatares/$id")) }
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(avatares) }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 

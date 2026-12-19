@@ -167,11 +167,13 @@ jobs:
         uses: actions/download-artifact@v5
         with: { path: archivos, merge-multiple: true }
       - if: steps.ver.outputs.nueva == 'si'
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", CLAVE: "${{ secrets.CLAVE_FIRMA_BASE64 }}" }
         run: |
           V=${{ steps.ver.outputs.v }}
           git archive --format=zip --prefix="suite-android-$V/" -o "archivos/Suite-$V-codigo-fuente.zip" HEAD
           cp docs/MANUAL_USUARIO.md docs/MANUAL_TECNICO.md archivos/
           if ls docs/pdf/*.pdf > /dev/null 2>&1; then cp docs/pdf/*.pdf archivos/; fi
           (cd archivos && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release create "v$V" archivos/* --target "$GITHUB_SHA" --title "Suite $V" --notes-file docs/NOVEDADES.md
+          # Sin la clave en los secretos, los APK llevan una firma de un solo uso: se publica como provisional
+          # hasta que se firmen con la clave de verdad (herramientas/firmar.sh).
+          gh release create "v$V" archivos/* --target "$GITHUB_SHA" --title "Suite $V" --notes-file docs/NOVEDADES.md ${CLAVE:+--latest} $([ -z "$CLAVE" ] && echo --prerelease)

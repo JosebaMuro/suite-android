@@ -41,14 +41,17 @@ class Gestion(private val a: Datos) {
         if (v.optString("estado", "borrador") != "borrador") throw ErrorHerramienta("Ya está emitido.")
         val tipo = v.texto("tipo")
         val serie = serie(v)
-        val anteriores = a.listar("ventas").filter { it.texto("serie") == serie }
-        anteriores.maxOfOrNull { it.texto("fecha") }?.let {
-            if (tipo == "Factura" && v.texto("fecha") < it) throw ErrorHerramienta("La fecha no puede ser anterior a la de la última factura (${Formato.dia(it)}).")
+        // Se recorre sin copiar: con miles de facturas, copiarlas todas para mirar la última se nota.
+        val (ultimaFecha, ultimo) = a.recorrer("ventas") { l ->
+            var f: String? = null; var u: JSONObject? = null
+            for (x in l) if (x.texto("serie") == serie) { if (f == null || x.texto("fecha") > f) f = x.texto("fecha"); if (u == null || x.getInt("orden") > u.getInt("orden")) u = x }
+            f to u?.let { it.getInt("orden") to it.texto("huella") }
         }
-        val n = (anteriores.maxOfOrNull { it.getInt("orden") } ?: 0) + 1
+        if (tipo == "Factura" && ultimaFecha != null && v.texto("fecha") < ultimaFecha) throw ErrorHerramienta("La fecha no puede ser anterior a la de la última factura (${Formato.dia(ultimaFecha)}).")
+        val n = (ultimo?.first ?: 0) + 1
         v.put("serie", serie).put("orden", n).put("numero", "$serie-%04d".format(n)).put("estado", "emitido")
         // Cada documento guarda la huella del anterior de su serie: si alguien cambia uno, se nota.
-        v.put("huella_anterior", anteriores.maxByOrNull { it.getInt("orden") }?.texto("huella") ?: "")
+        v.put("huella_anterior", ultimo?.second ?: "")
         v.put("huella", huella(v))
         if (tipo == "Albarán" || tipo == "Factura" && a.leer("ventas", v.texto("origen"))?.texto("tipo") != "Albarán") {
             for (l in v.getJSONArray("lineas").objetos()) if (l.texto("articulo").isNotEmpty())
@@ -67,7 +70,7 @@ class Gestion(private val a: Datos) {
     }
 
     /** Los documentos emitidos cuyo contenido no coincide con su huella. */
-    fun alterados(): List<String> = a.listar("ventas").filter { it.has("huella") }.groupBy { it.texto("serie") }.values.flatMap { serie ->
+    fun alterados(): List<String> = a.recorrer("ventas") { l -> l.filter { it.has("huella") }.toList() }.groupBy { it.texto("serie") }.values.flatMap { serie ->
         var previa = ""
         serie.sortedBy { it.getInt("orden") }.filter { v -> (v.texto("huella_anterior") != previa || huella(v) != v.texto("huella")).also { previa = v.texto("huella") } }
     }.map { it.texto("numero") }
@@ -118,13 +121,27 @@ class Gestion(private val a: Datos) {
         JSONObject().put("articulo", articulo).put("cantidad", cantidad.stripTrailingZeros().toPlainString()).put("fecha", fecha).put("motivo", motivo)
 
     /** Existencias de todos los artículos en una sola pasada. */
-    fun existencias(): Map<String, Dec> = a.recorrer("movimientos") { s ->
-        HashMap<String, Dec>().also { m -> s.forEach { x -> m.merge(x.texto("articulo"), x.dec("cantidad"), Dec::add) } }
+    fun existencias(): Map<String, Dec> = synchronized(this) {
+        val m = a.marca("movimientos")
+        if (m !== marcaEx) { ex = a.recorrer("movimientos") { s -> HashMap<String, Dec>().also { r -> s.forEach { x -> r.merge(x.texto("articulo"), x.dec("cantidad"), Dec::add) } } }; marcaEx = m }
+        ex
     }
+    private var marcaEx: Any? = null
+    private var ex: Map<String, Dec> = emptyMap()
+
+    /** Cuántas facturas quedan por cobrar y cuánto suman. */
+    fun sinCobrar(): Pair<Int, Dec> = synchronized(this) {
+        val m = a.marca("ventas")
+        if (m !== marcaCobro) { cobro = a.recorrer("ventas") { l -> var n = 0; var t = Dec.ZERO; for (v in l) pendiente(v).let { if (it.signum() != 0) { n++; t += it } }; n to t }; marcaCobro = m }
+        cobro
+    }
+    private var marcaCobro: Any? = null
+    private var cobro: Pair<Int, Dec> = 0 to Dec.ZERO
+    fun pendientes(): List<JSONObject> = a.recorrer("ventas") { l -> l.filter { pendiente(it).signum() != 0 }.map(Almacen::copia).toList() }
 
     fun bajoMinimos(): List<JSONObject> {
         val e = existencias()
-        return a.listar("articulos").filter { it.has("minimo") && (e[it.texto("id")] ?: Dec.ZERO) < it.dec("minimo") }
+        return a.recorrer("articulos") { l -> l.filter { it.has("minimo") && (e[it.texto("id")] ?: Dec.ZERO) < it.dec("minimo") }.map(Almacen::copia).toList() }
     }
 
     fun valoracion(): Dec = existencias().let { e -> a.recorrer("articulos") { s -> s.fold(Dec.ZERO) { t, x -> t + (e[x.texto("id")] ?: Dec.ZERO).max(Dec.ZERO) * x.dec("coste") } }.r2() }

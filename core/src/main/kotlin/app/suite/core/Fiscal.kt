@@ -13,8 +13,8 @@ class Fiscal(private val a: Datos) {
     }
 
     private fun rango(anio: Int, t: Int?) = if (t == null) "$anio-01-01".."$anio-12-31" else "$anio-%02d-01".format(t * 3 - 2).."$anio-%02d-31".format(t * 3)
-    private fun facturas(r: ClosedRange<String>) = a.listar("ventas").filter { it.texto("tipo") == "Factura" && it.optString("estado", "borrador") != "borrador" && it.texto("fecha") in r }
-    private fun compras(r: ClosedRange<String>) = a.listar("compras").filter { it.texto("fecha") in r }
+    private fun facturas(r: ClosedRange<String>) = a.recorrer("ventas") { l -> l.filter { it.texto("tipo") == "Factura" && it.optString("estado", "borrador") != "borrador" && it.texto("fecha") in r }.toList() }
+    private fun compras(r: ClosedRange<String>) = a.recorrer("compras") { l -> l.filter { it.texto("fecha") in r }.toList() }
     private fun List<Fila>.suma() = fold(Dec.ZERO) { s, f -> s + f.cuota }
 
     /** Si falta una aplicación, el borrador sale sin sus datos, pero lo dice: un cero no puede parecer un resultado. */

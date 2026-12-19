@@ -18,7 +18,7 @@ class Comprobacion(
 )
 
 /**
- * El autochequeo de arranque: pasa las comprobaciones en orden, repara lo que puede y nunca se queda
+ * El autochequeo de arranque: pasa las comprobaciones, repara lo que puede y nunca se queda
  * colgado, porque cada una tiene un plazo.
  */
 class Autochequeo(val comprobaciones: List<Comprobacion>) {
@@ -26,16 +26,20 @@ class Autochequeo(val comprobaciones: List<Comprobacion>) {
         private set
 
     fun ejecutar(alTerminar: (Comprobacion, Resultado) -> Unit = { _, _ -> }): Map<String, Resultado> {
-        val todo = linkedMapOf<String, Resultado>()
-        for (c in comprobaciones) {
+        // Todas a la vez: el arranque espera lo que tarda la más lenta, no la suma.
+        val grupo = Executors.newCachedThreadPool { Thread(it, "chequeo").apply { isDaemon = true } }
+        val tareas = comprobaciones.map { c -> c to grupo.submit<Resultado> {
             var r = conPlazo(c)
             if (r.salud == Salud.FALLO && c.reparar != null) {
                 val arreglo = conPlazo(Comprobacion(c.id, c.titulo, c.plazoMs) { c.reparar.invoke(); Resultado(Salud.BIEN, "") })
                 if (arreglo.salud == Salud.BIEN) r = conPlazo(c).let { Resultado(it.salud, it.detalle, it.salud != Salud.FALLO) }
             }
-            todo[c.id] = r
             alTerminar(c, r)
-        }
+            r
+        } }
+        val todo = linkedMapOf<String, Resultado>()
+        for ((c, t) in tareas) todo[c.id] = t.get()
+        grupo.shutdown()
         ultimo = todo
         return todo
     }

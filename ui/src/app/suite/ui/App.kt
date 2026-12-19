@@ -189,8 +189,8 @@ private fun hoy(s: Suite): Hoy {
     // Cada dato puede venir de otra aplicación: si una no está o no contesta, se enseña lo demás.
     val d = runCatching { s.secretaria.dia(LocalDate.now()) }.getOrElse { org.json.JSONObject().put("citas", org.json.JSONArray()).put("tareas", org.json.JSONArray()).put("cumpleanos", org.json.JSONArray()) }
     val av = ArrayList<Pair<String, Seccion>>()
-    val pend = runCatching { s.almacen.listar("ventas").map(s.gestion::pendiente).filter { it.signum() != 0 } }.getOrDefault(emptyList())
-    if (pend.isNotEmpty()) av += "${pend.size} ${if (pend.size == 1) "factura" else "facturas"} sin cobrar, ${Formato.euros(pend.fold(BigDecimal.ZERO, BigDecimal::add))}" to Seccion.FACTURACION
+    val (pend, suma) = runCatching { s.gestion.sinCobrar() }.getOrDefault(0 to BigDecimal.ZERO)
+    if (pend > 0) av += "$pend ${if (pend == 1) "factura" else "facturas"} sin cobrar, ${Formato.euros(suma)}" to Seccion.FACTURACION
     runCatching { s.gestion.bajoMinimos().size }.getOrDefault(0).let { if (it > 0) av += "$it ${if (it == 1) "artículo" else "artículos"} por debajo del mínimo" to Seccion.INVENTARIO }
     if (s.empresa.t("nombre").isNotEmpty() && s.alcanza(Seccion.FISCAL)) s.fiscal.calendario(s.territorio, LocalDate.now(), 20).firstOrNull()?.let { av += "Modelo ${it.t("modelo")} antes del ${Formato.dia(it.t("fecha"))}" to Seccion.FISCAL }
     return Hoy(d.getJSONArray("citas").objetos().map { "${it.t("hora")} ${it.t("asunto")}".trim() }, d.getJSONArray("tareas").objetos().map { it.t("tarea") }, (0 until d.getJSONArray("cumpleanos").length()).map { d.getJSONArray("cumpleanos").getString(it) }, av)

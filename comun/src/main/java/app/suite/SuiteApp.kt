@@ -33,7 +33,7 @@ class SuiteApp : Application() {
     }
     val autochequeo: Autochequeo by lazy {
         Autochequeo(listOf(Comprobacion("archivos", "Archivos de la aplicación") {
-            val faltan = Seccion.entries.filter { assets.list("${it.id}/cuadros")?.size != 8 }
+            val faltan = (if (pieza == Seccion.ASISTENTE) Seccion.entries else listOf(pieza)).filter { assets.list("${it.id}/cuadros")?.size != 8 }
             if (faltan.isEmpty()) Resultado(Salud.BIEN, "Completos") else Resultado(Salud.AVISO, "Falta el avatar de ${faltan.joinToString { it.titulo }}. Reinstala la aplicación")
         }) + suite.comprobaciones() + extras.comprobaciones(this))
     }
