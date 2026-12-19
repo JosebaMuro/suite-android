@@ -139,7 +139,7 @@ Cuando pides «hazle a Ana una factura de dos rejas y mándasela», el asistente
 4. Te enseña en una sola pantalla la factura y el correo enteros. Si algo no está bien, pulsa **Rechazar** y dile qué cambiar.
 5. Al aceptar, la emite, la manda y descuenta las existencias.
 
-Si hay dos Anas, o falta un precio o un correo, te lo pregunta en lugar de elegir. Si el correo no sale, la factura queda emitida y al reintentarlo no se repite.
+Las cantidades y los precios salen de tus palabras y del inventario, no de lo que suponga el modelo. Si hay dos Anas, o falta un precio o un correo, te lo pregunta en lugar de elegir. Si el correo no sale, la factura queda emitida y al reintentarlo no se repite.
 
 ### Lo que te pregunta antes
 
@@ -159,7 +159,7 @@ En **Ajustes → Asistente**:
 | **FreeLLMAPI** | En internet, con los planes gratuitos de varios proveedores | No |
 | **Ollama u otro servidor tuyo** | En tu ordenador | Sí, si marcas «El modelo funciona en mis equipos» |
 
-**Dentro del móvil.** Pulsa **Descargar** en el modelo recomendado: Gemma 4 E2B (2,5 GB) o E4B (3,5 GB, para móviles con mucha memoria). La descarga solo avanza con Wi-Fi y continúa aunque cierres la aplicación. También puedes importar un archivo `.litertlm`. Al terminar, pulsa **Medir la velocidad**: prueba la GPU y la CPU y se queda con la más rápida. Son modelos pequeños: van bien para consultas sencillas, pero se equivocan más que los grandes en encargos con varios pasos.
+**Dentro del móvil.** Pulsa **Descargar** en el modelo recomendado: Gemma 4 E2B (2,5 GB) o E4B (3,5 GB, para móviles con mucha memoria). La descarga solo avanza con Wi-Fi y continúa aunque cierres la aplicación. También puedes importar un archivo `.litertlm`. Al terminar, pulsa **Medir la velocidad**: prueba la GPU y la CPU y se queda con la más rápida. Son modelos pequeños: van bien para consultas sencillas, pero se equivocan más que los grandes en encargos con varios pasos. En las pruebas, Gemma 4 E2B hizo y mandó bien 4 de 5 facturas pedidas de formas distintas; en la otra preguntó un precio que ya tenía. Nunca mandó nada sin enseñártelo antes.
 
 **FreeLLMAPI.** Necesitas la aplicación [FreeLLMAPI para Android](https://github.com/JosebaMuro/Freellmapi-apk) o el programa en tu ordenador, en marcha y con alguna clave de proveedor. Copia su clave unificada en **Clave** y pulsa **Probar y ver modelos**. No hay que cambiar la dirección si está en el mismo equipo. Para usar desde el móvil el que tienes en el ordenador, escribe `http://IP-DEL-ORDENADOR:3001/v1`.
 

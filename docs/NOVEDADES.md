@@ -30,5 +30,6 @@ Manuales de usuario y técnico, en PDF y Markdown. `SHA256SUMS.txt` tiene la hue
 - **Si tienes la 1.0.0,** haz una copia en ella y recupérala desde Agente.
 - **Las facturas no tienen validez fiscal.** No incluye TicketBAI ni VERI\*FACTU.
 - **Las nóminas y los impuestos son borradores** para revisar con tu asesoría.
+- **El modelo del móvil es pequeño.** En las pruebas hizo y mandó bien 4 de 5 facturas pedidas de formas distintas; en la otra preguntó de más. Lee siempre lo que vas a aceptar.
 - **Está probado en un emulador, no en un teléfono real.** Gemma 4 E4B, la GPU, la NPU y las cuentas reales de Gmail u Outlook están sin probar.
 - Cambian de nombre cuatro grupos de herramientas: las de memoria y rutinas empiezan ahora por `asistente_` en lugar de `contactos_`.

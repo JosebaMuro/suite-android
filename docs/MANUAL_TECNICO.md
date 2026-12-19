@@ -559,8 +559,10 @@ Al emitir, Facturación tiene que descontar existencias en Inventario. En la mis
 
 | Herramienta | Qué hace |
 | --- | --- |
-| `facturacion_preparar` | Busca al cliente; si no existe, lo crea desde Contactos. Completa los precios con Inventario y deja el borrador y su PDF. Ante dos resultados, no elige: los devuelve |
+| `facturacion_preparar` | Busca al cliente; si no existe, lo crea desde Contactos. Recibe en `encargo` las palabras de la persona («2 rejas y un montaje de 80 euros») y `Encargo` las convierte en líneas con reglas fijas. Completa los precios con Inventario y deja el borrador y su PDF. Ante dos resultados, no elige: los devuelve |
 | `facturacion_enviar` | Emite, si hace falta, y manda el PDF con Correo. Una sola confirmación, con la factura y el correo enteros. Si el correo falla, al repetir no se vuelve a emitir |
+
+Con Gemma 4 E2B en el emulador, cinco formas de pedir una factura dieron 0, 2, 3 y 4 aciertos de 5 según se fue ajustando: pasar el encargo en palabras, no aceptar precios a cero y pedir al modelo una vez que use la herramienta antes de preguntar.
 
 ### Agente
 
