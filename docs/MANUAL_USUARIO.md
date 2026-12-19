@@ -1,6 +1,6 @@
 # Suite: manual de usuario
 
-Versión 2.0.2, para Android, Windows y Linux.
+Versión 2.0.3, para Android, Windows y Linux.
 
 La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia. Un **asistente de IA** las usa por ti para adelantar trabajo: busca un contacto, le prepara la factura y se la manda por correo cuando tú la aceptas. También puedes conectar **tu propio agente de IA**.
 
@@ -51,7 +51,7 @@ Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro 
 | **Navegador** | Navegar con el motor de Firefox | |
 | **Multimedia** | Retocar fotos, audio y vídeo | |
 
-1. Descarga en el móvil los archivos `Suite-2.0.2-android-….apk` que quieras y ábrelos uno a uno.
+1. Descarga en el móvil los archivos `Suite-2.0.3-android-….apk` que quieras y ábrelos uno a uno.
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
 3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
 
@@ -75,15 +75,15 @@ La 1.0.0 era una sola aplicación, y las nuevas no la sustituyen. Haz en ella un
 
 Windows 10 u 11 de 64 bits. No hace falta instalar Java.
 
-- **Con instalador:** abre `Suite-2.0.2-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
-- **Sin instalar:** descomprime `Suite-2.0.2-windows-x64-portable.zip` y abre `Suite.exe`.
+- **Con instalador:** abre `Suite-2.0.3-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Sin instalar:** descomprime `Suite-2.0.3-windows-x64-portable.zip` y abre `Suite.exe`.
 
 ### Linux
 
 Distribuciones de 64 bits con entorno gráfico.
 
-- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.2-linux-x64.deb`
-- **Otras:** descomprime `Suite-2.0.2-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
+- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.3-linux-x64.deb`
+- **Otras:** descomprime `Suite-2.0.3-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
 
 Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget install ffmpeg` en Windows o `sudo apt install ffmpeg` en Linux.
 
@@ -178,7 +178,9 @@ El panel guarda las claves cifradas en el móvil; se borran si desinstalas Agent
 
 **Ollama.** Pulsa **Ollama** y después **Probar y ver modelos** para elegir uno. Desde el móvil, cambia `127.0.0.1` por la dirección de tu ordenador.
 
-> **Datos sensibles** son los de contactos, teléfono, correo, facturación, fiscal y nóminas. Con un modelo de internet, el asistente ni siquiera sabe que esas secciones existen: solo trabaja con proveedores, inventario, documentos, navegador y multimedia. Con el FreeLLMAPI incluido es siempre así. No marques «El modelo funciona en mis equipos» si usas un FreeLLMAPI de fuera.
+> **Datos sensibles** son los de contactos, teléfono, correo, facturación, fiscal y nóminas. Con un modelo de internet, el asistente ni siquiera sabe que esas secciones existen: solo trabaja con proveedores, inventario, documentos, navegador y multimedia. No marques «El modelo funciona en mis equipos» si usas un FreeLLMAPI de fuera.
+>
+> Con el **FreeLLMAPI incluido** lo decides tú, con el interruptor **Dejar que vea también los datos personales y fiscales**. Viene apagado. Al encenderlo, un aviso explica que lo que el asistente consulte de esas secciones, también lo de otras personas, se envía a proveedores de internet que pueden guardarlo; solo se activa si pulsas **Permitir**. Puedes apagarlo cuando quieras, pero lo ya enviado no se recupera. Lo que llama, envía, emite, presenta o borra te sigue pidiendo confirmación.
 
 ### Memoria
 

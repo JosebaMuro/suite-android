@@ -1,6 +1,6 @@
 # Suite: manual técnico
 
-Versión 2.0.2. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
+Versión 2.0.3. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
 
 ## Contenido
 
@@ -633,7 +633,7 @@ Una aplicación que no está en pantalla no puede abrir otras. Si una herramient
 | Navegador en el escritorio | Solo modo lectura; las páginas completas se abren en el navegador del sistema |
 | IA local | Solo en Android. En el ordenador, por Ollama u otro servidor |
 | FreeLLMAPI | Va dentro de Agente en Android (arm64). En el escritorio se conecta al que ya tengas en marcha |
-| FreeLLMAPI y datos sensibles | El incluido reparte entre proveedores de internet: nunca cuenta como modelo propio, aunque `ia_propia` esté marcado |
+| FreeLLMAPI y datos sensibles | El incluido reparte entre proveedores de internet. Solo ve las secciones sensibles si la persona lo permite (`ia_incluido_sensible`, `Suite.incluidoVeSensible`), tras un aviso; `ia_propia` no lo enciende. Viene apagado |
 | FreeLLMAPI en segundo plano | Es un proceso hijo de Agente. Android puede cerrarlo si Agente lleva tiempo sin estar a la vista y sin su servidor en marcha; arranca otra vez con la siguiente pregunta |
 | Despertar aplicaciones | El aviso funciona en Android sin modificar. Donde el fabricante bloquea el arranque en segundo plano hace falta que quien despierta esté en pantalla |
 | Sincronización | No hay. Los datos se pasan con una copia |

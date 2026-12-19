@@ -5,7 +5,7 @@
 - Todo tiene que funcionar si falta cualquier otra aplicación, diciendo cuál.
 - `core/` es Kotlin sin Android: ahí va la lógica que se pueda probar sin móvil. Cada cambio lleva su prueba.
 - Todo lo que pueda hacer un agente es una `Herramienta` registrada en `Nucleo`. No abras otros servidores. El FreeLLMAPI incluido en Agente es un servidor de modelos, solo en `127.0.0.1` y con clave: no da acceso a herramientas ni a datos.
-- Lo que sale a internet, como el FreeLLMAPI incluido, nunca cuenta como modelo propio: no ve las secciones sensibles.
+- Lo que sale a internet no ve las secciones sensibles. La única excepción es el FreeLLMAPI incluido cuando la persona lo permite en Ajustes (`incluidoVeSensible`): viene apagado y solo se enciende tras el aviso.
 - Si una aplicación no llega a recibir una orden, lanza `SinContestar`: solo eso se repite tras despertarla.
 - Llamar, enviar, emitir, presentar y borrar usan `Riesgo.CONFIRMAR`, sin excepciones.
 - Una sección con datos personales o fiscales va con `sensible = true`.

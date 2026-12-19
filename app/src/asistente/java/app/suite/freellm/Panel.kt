@@ -132,7 +132,7 @@ fun PanelIncluido(f: FreeLlm) {
             onClick = { hacer("Abriendo el panel…", { f.panel { ocupado = it } }) { (u, s) -> panel.launch(Intent(contexto, Panel::class.java).putExtra("url", u).putExtra("ficha", s)) } },
             enabled = ocupado == null,
         ) { Text(if (claves == 0) "Añadir claves de proveedores" else "Abrir el panel") }
-        Text("Lo que preguntes viaja al proveedor que conteste. Por eso, con FreeLLMAPI el asistente no ve los contactos, el teléfono, el correo, las facturas, los impuestos ni las nóminas.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Lo que preguntes viaja al proveedor que conteste.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(pregunta, { pregunta = it }, Modifier.fillMaxWidth(), label = { Text("Pregunta de prueba") })
         OutlinedButton(
             onClick = {

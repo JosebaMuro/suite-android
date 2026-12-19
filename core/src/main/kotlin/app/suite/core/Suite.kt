@@ -204,6 +204,14 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     // ---- Asistente
 
+    /**
+     * La persona ha permitido expresamente que el FreeLLMAPI incluido vea las secciones con datos personales o
+     * fiscales, sabiendo que salen a internet. Apagado mientras no lo diga; marcar «en mis equipos» no lo enciende.
+     */
+    var incluidoVeSensible: Boolean
+        get() = general.optBoolean("ia_incluido_sensible")
+        set(v) { general = general.put("ia_incluido_sensible", v) }
+
     /** Qué modelo usa el asistente: "local" (dentro del equipo), "incluido" (el FreeLLMAPI que trae) o "http" (otro servidor). */
     fun modeloElegido(): String {
         val pedido = general.optString("ia", if (plataforma.modeloLocal != null) "local" else if (plataforma.freellm != null) "incluido" else "http")
@@ -226,8 +234,9 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
             "incluido" -> plataforma.freellm!!.modelo()
             else -> ModeloHttp(g.optString("ia_url", "http://127.0.0.1:3001/v1"), g.texto("ia_modelo"), plataforma.secretos.leer("ia").orEmpty())
         }
-        // El FreeLLMAPI incluido reparte entre proveedores de internet: nunca cuenta como modelo propio.
-        return Asistente(nucleo, Agente("Asistente", "", local || (ia == "http" && g.optBoolean("ia_propia")), Seccion.entries.associateWith { tope }), m, if (local) 10 else 24, secretaria)
+        // El FreeLLMAPI incluido reparte entre proveedores de internet: solo ve lo sensible si la persona lo ha permitido.
+        val propio = local || (ia == "http" && g.optBoolean("ia_propia")) || (ia == "incluido" && incluidoVeSensible)
+        return Asistente(nucleo, Agente("Asistente", "", propio, Seccion.entries.associateWith { tope }), m, if (local) 10 else 24, secretaria)
     }
 
     // ---- Correo

@@ -142,8 +142,17 @@ class FreeLlmTest {
         // Reparte entre proveedores de internet: aunque esté marcado «en mis equipos», no ve lo sensible.
         s.general = s.general.put("ia", "incluido").put("ia_propia", true)
         assertFalse(s.asistente().veSensible)
-        s.general = s.general.put("ia", "http")
-        assertEquals("http", s.modeloElegido()); assertTrue(s.asistente().veSensible)
+        // Solo con el permiso expreso de la persona, que se puede retirar.
+        s.incluidoVeSensible = true
+        assertTrue(s.asistente().veSensible)
+        s.incluidoVeSensible = false
+        assertFalse(s.asistente().veSensible)
+        // Y ese permiso vale solo para el incluido: no convierte en propio a otro servidor de internet.
+        s.general = s.general.put("ia", "http").put("ia_propia", false)
+        s.incluidoVeSensible = true
+        assertEquals("http", s.modeloElegido()); assertFalse(s.asistente().veSensible)
+        s.general = s.general.put("ia_propia", true)
+        assertTrue(s.asistente().veSensible)
     }
 
     /**

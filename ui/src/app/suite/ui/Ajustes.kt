@@ -93,6 +93,8 @@ private fun AjustesIA(v: Vista, nav: Navegacion) {
     var modelo by remember { mutableStateOf(g.t("ia_modelo")) }
     var clave by remember { mutableStateOf("") }
     var propia by remember { mutableStateOf(g.optBoolean("ia_propia")) }
+    var sensible by remember { mutableStateOf(s.incluidoVeSensible) }
+    var permitir by remember { mutableStateOf(false) }
     var modelos by remember { mutableStateOf(emptyList<String>()) }
     val t = rememberTarea()
     fun guardar() { s.general = s.general.put("ia", ia).put("ia_url", url.trim()).put("ia_modelo", modelo.trim()).put("ia_propia", propia); if (clave.isNotEmpty()) s.plataforma.secretos.guardar("ia", clave.trim()); if (ia != "incluido") s.plataforma.freellm?.parar() }
@@ -102,7 +104,21 @@ private fun AjustesIA(v: Vista, nav: Navegacion) {
             if (dentro) FilterChip(ia == "incluido", { ia = "incluido"; t.hacer({ guardar() }) }, { Text("FreeLLMAPI incluido") })
             FilterChip(ia == "http", { ia = "http" }, { Text("Otro servidor") })
         }
-        if (ia == "local" && hay) v.modeloLocal!!() else if (ia == "incluido" && dentro) v.freellm!!() else {
+        if (ia == "local" && hay) v.modeloLocal!!() else if (ia == "incluido" && dentro) {
+            v.freellm!!()
+            // Apagado mientras la persona no lo encienda, y solo tras leer adónde van sus datos.
+            Interruptor(
+                "Dejar que vea también los datos personales y fiscales",
+                if (sensible) "Activado: lo que el asistente consulte de contactos, teléfono, correo, facturas, impuestos y nóminas viaja al proveedor de internet que conteste."
+                else "Apagado: con FreeLLMAPI el asistente no ve contactos, teléfono, correo, facturas, impuestos ni nóminas, porque saldrían a internet.",
+                sensible,
+            ) { if (it) { permitir = true } else { sensible = false; t.hacer({ s.incluidoVeSensible = false }) } }
+            if (permitir) Confirmar(
+                "¿Dejar que FreeLLMAPI vea tus datos?",
+                "Lo que el asistente consulte para ayudarte (contactos, llamadas, correos, facturas, impuestos y nóminas, también de otras personas) se enviará a proveedores de internet, algunos sin cuenta ni contrato contigo. Pueden guardarlo y usarlo para entrenar sus modelos. Puedes apagarlo cuando quieras; lo ya enviado no se puede recuperar.",
+                "Permitir", { permitir = false },
+            ) { sensible = true; t.hacer({ s.incluidoVeSensible = true }) }
+        } else {
             Nota("Sirve cualquier servidor compatible con OpenAI. Elige uno para rellenar su dirección.")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ url = "http://127.0.0.1:3001/v1"; modelo = "auto"; propia = false }) { Text("FreeLLMAPI") }

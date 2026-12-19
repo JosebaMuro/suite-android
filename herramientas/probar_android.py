@@ -246,6 +246,9 @@ def freellm():
     tocar('Abrir el panel'); time.sleep(12); foto('freellm-panel'); r = sh('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:200]
     ver('abre el panel', 'freellm.Panel' in r, r)  # no se lee su contenido: es una página web y «uiautomator» se cierra al intentarlo
     atras(); time.sleep(2); ver('vuelve a Agente', esperar('proveedores listos', 60))
+    # Los datos sensibles, solo con permiso expreso: apagado de entrada, se enciende tras el aviso y se puede apagar.
+    ap = esperar('Apagado: con FreeLLMAPI', 5); tocar('Dejar que vea también los datos personales y fiscales'); av = esperar('¿Dejar que FreeLLMAPI vea tus datos?', 10); foto('freellm-permiso')
+    tocar('Permitir'); ac = esperar('Activado: lo que el asistente consulte', 10); tocar('Dejar que vea también los datos personales y fiscales'); ver('los datos sensibles, solo con permiso expreso', ap and av and ac and esperar('Apagado: con FreeLLMAPI', 10), f'apagado={ap} aviso={av} activado={ac}')
     tocar('Parar FreeLLMAPI'); time.sleep(8); ver('se para', not sh('pgrep', '-f', 'server/dist/index.js').strip())
     tocar('Dentro del móvil'); time.sleep(2)
 
