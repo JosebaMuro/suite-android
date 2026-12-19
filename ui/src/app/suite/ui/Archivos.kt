@@ -151,6 +151,10 @@ private fun EditorWord(f: File) {
     }
 }
 
+/** Excel guarda 1.5; aquí se enseña y se escribe 1,5. */
+private val NUMERO = Regex("-?\\d+\\.\\d+")
+private fun decimal(t: String) = if (NUMERO.matches(t)) t.replace('.', ',') else t
+
 @Composable
 private fun EditorExcel(f: File) {
     val t = rememberTarea()
@@ -159,11 +163,11 @@ private fun EditorExcel(f: File) {
     var vez by remember { mutableIntStateOf(0) }
     var ref by remember { mutableStateOf("A1") }
     var texto by remember { mutableStateOf("") }
-    LaunchedEffect(f) { t.hacer({ Excel.abrir(f) }) { x = it; texto = it.celda(0, "A1")?.let { c -> c.formula?.let { "=$it" } ?: c.valor }.orEmpty() } }
+    LaunchedEffect(f) { t.hacer({ Excel.abrir(f) }) { x = it; texto = it.celda(0, "A1")?.let { c -> c.formula?.let { "=$it" } ?: decimal(c.valor) }.orEmpty() } }
     val e = x ?: return Pagina { Estado(t) }
     class Vista(val filas: Int, val cols: Int, val v: Map<String, String>)
-    val vis by calcular(Vista(0, 0, emptyMap()), hoja, vez) { val (a, b) = e.tamano(hoja); val fs = minOf(a + 10, 500); val cs = minOf(maxOf(b + 2, 6), 52); Vista(fs, cs, HashMap<String, String>().also { m -> for (i in 1..minOf(a, 500)) for (j in 1..minOf(b, 52)) Excel.ref(i, j).let { r -> e.valor(hoja, r).let { v -> if (v.isNotEmpty()) m[r] = v } } }) }
-    fun elegir(r: String) { ref = r; texto = e.celda(hoja, r)?.let { c -> c.formula?.let { "=$it" } ?: c.valor }.orEmpty() }
+    val vis by calcular(Vista(0, 0, emptyMap()), hoja, vez) { val (a, b) = e.tamano(hoja); val fs = minOf(a + 10, 500); val cs = minOf(maxOf(b + 2, 6), 52); Vista(fs, cs, HashMap<String, String>().also { m -> for (i in 1..minOf(a, 500)) for (j in 1..minOf(b, 52)) Excel.ref(i, j).let { r -> e.valor(hoja, r).let { v -> if (v.isNotEmpty()) m[r] = decimal(v) } } }) }
+    fun elegir(r: String) { ref = r; texto = e.celda(hoja, r)?.let { c -> c.formula?.let { "=$it" } ?: decimal(c.valor) }.orEmpty() }
     Column {
         Pestanas(e.hojas, hoja) { hoja = it; elegir("A1") }
         Row(Modifier.padding(horizontal = 12.dp)) {

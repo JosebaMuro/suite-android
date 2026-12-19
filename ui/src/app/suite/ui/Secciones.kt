@@ -373,8 +373,10 @@ private fun PantallaNavegador(v: Vista, nav: Navegacion) {
     var leyendo by remember { mutableStateOf<JSONObject?>(null) }
     val t = rememberTarea()
     val motor = v.navegador
+    val foco = androidx.compose.ui.platform.LocalFocusManager.current
     fun ir(x: String) {
         if (x.isBlank()) return
+        foco.clearFocus() // cierra el teclado para que se vea la página
         val d = Web.destino(x); barra = d; leyendo = null
         if (motor != null) ps[i] = Pest(d, d.substringAfter("://")) else t.hacer({ Web.leer(d) }) { leyendo = it; barra = it.t("url"); ps[i] = Pest(it.t("url"), it.t("titulo")) }
     }

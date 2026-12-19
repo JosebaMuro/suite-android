@@ -125,6 +125,10 @@ private fun Agentes(v: Vista, nav: Navegacion) {
         Nota("Un agente de IA de fuera puede usar las herramientas de la suite por MCP. Tú decides qué ve cada uno, y las acciones delicadas esperan siempre a que las aceptes aquí.")
         Interruptor("Servidor", "", marcha) { x -> t.hacer({ s.general = s.general.put("servidor", x); v.servidor(x); Thread.sleep(400) }) { marcha = s.puerto != null || x; vez++ } }
         Interruptor("Admitir otros equipos de la red", "La conexión no va cifrada: hazlo solo en una red de confianza o por VPN.", red) { x -> red = x; t.hacer({ s.general = s.general.put("red", x); if (marcha) { v.servidor(false); Thread.sleep(200); v.servidor(true); Thread.sleep(400) } }) { vez++ } }
+        if (!marcha) {
+            var puerto by remember { mutableStateOf(s.general.optInt("puerto", 8765).toString()) }
+            Entrada(puerto, { puerto = it; it.toIntOrNull()?.takeIf { p -> p in 1024..65535 }?.let { p -> s.general = s.general.put("puerto", p) } }, "Puerto", ayuda = "De 1024 a 65535")
+        }
         if (marcha) { vez; s.direcciones().forEach { Dato("Dirección MCP", it) } }
         Estado(t)
         l.forEach { a -> Fila(a.t("nombre"), (if (a.optBoolean("local")) "Modelo local. " else "") + Seccion.entries.filter { a.optJSONObject("permisos")?.has(it.id) == true }.joinToString { it.titulo }.ifEmpty { "Sin permisos" }) { nav.abrir(a.t("nombre")) { EditarAgente(v, nav, a) } } }

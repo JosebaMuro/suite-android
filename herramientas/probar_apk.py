@@ -81,7 +81,41 @@ def ver(n, ok, d=''):
     if not ok: fallos.append(f'{n}: {d}')
 
 
+RAIZ = '--raiz' in sys.argv  # solo en un emulador: permite poner archivos dentro de la app
+
+
+def multimedia():
+    """Un vídeo y una foto hechos en el propio emulador, editados por el agente."""
+    d = f'/data/data/{P}/files/suite/multimedia'
+    sh('input', 'keyevent', '3'); sh('screenrecord', '--time-limit', '5', '--bit-rate', '2000000', '/data/local/tmp/v.mp4'); sh('screencap', '-p', '/data/local/tmp/f.png')
+    sh(f'cp /data/local/tmp/v.mp4 /data/local/tmp/f.png {d}/ && chown $(stat -c %U:%G {d}) {d}/* && restorecon -R {d}'); sh('am', 'start', '-n', f'{P}/.MainActivity')
+    ver('ve los archivos', len(usar('multimedia_lista')) == 2)
+    ver('retoca una foto', 'hecho' in usar('multimedia_imagen', nombre='f.png', girar=1, ancho=300, filtro='sepia', brillo=10))
+    for a, x in (('recortar', {'desde': '1', 'hasta': '2.5'}), ('quitar_audio', {}), ('unir', {})):
+        t = time.time(); r = usar('multimedia_video', nombre='v.mp4|v.mp4' if a == 'unir' else 'v.mp4', accion=a, **x); ver('vídeo: ' + a, 'hecho' in r, f'{r} {time.time() - t:.1f} s')
+    print(sh('ls', '-la', d))
+
+
+def modelo(f):
+    """Pone el modelo de verdad en su sitio, como si lo hubiera descargado la app, y le pregunta."""
+    n = os.path.basename(f); d = f'/sdcard/Android/data/{P}/files/modelos'
+    sh('am', 'force-stop', P); sh('mkdir', '-p', d); print(adb('push', f, f'{d}/{n}', t=900).decode()[-200:])
+    u = sh('stat', '-c', '%U:%G', f'/data/data/{P}/files').strip(); x = f'/data/data/{P}/shared_prefs'
+    open('m.xml', 'w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"archivo\">{n}</string><long name=\"bytes\" value=\"{os.path.getsize(f)}\" /></map>")
+    adb('push', 'm.xml', '/data/local/tmp/m.xml'); sh(f'mkdir -p {x} && cp /data/local/tmp/m.xml {x}/motor.xml && chown -R {u} {x} && restorecon -R {x} && chown -R {u} {d}; chmod -R 777 {d}')
+    def preguntar(t, s=420):
+        tocar('Escribe aquí'); sh('input', 'text', t.replace(' ', '%s')); sh('input', 'keyevent', '111'); tocar('Enviar'); i = time.time(); time.sleep(4)
+        while time.time() - i < s and any(x.endswith('…') for x in textos()): time.sleep(3)
+        r = textos(); print(f'{time.time() - i:.0f} s', r[-8:], flush=True); return ' '.join(r[6:]).lower()
+    reiniciar(); tocar('Autochequeo', exacto=False); time.sleep(1); foto('chequeo'); ver('reconoce el modelo', any('Gemma 4 E2B' in x for x in textos()), str(textos()[-16:])); atras()
+    reiniciar(); tocar('Asistente', obligatorio=False, veces=1); sh('input', 'tap', '130', '280'); time.sleep(2)
+    r = preguntar('Di solo la palabra verde'); foto('ia-1'); ver('el modelo contesta', 'verde' in r.replace('di solo la palabra verde', ''), r[:300])
+    r = preguntar('Que citas tengo hoy'); foto('ia-2'); ver('consulta la agenda con una herramienta', 'dentista' in r, r[:400])
+    print(sh('dumpsys', 'meminfo', P)[:1800])
+
+
 def main(apk):
+    if RAIZ: adb('root'); time.sleep(3); adb('wait-for-device')
     print('--- instalar', flush=True); print(adb('install', '-r', '-g', apk, t=600).decode())
     sh('settings', 'put', 'secure', 'long_press_timeout', '1500')
     print(sh('am', 'start', '-W', '-n', f'{P}/.MainActivity')); time.sleep(6)
@@ -113,18 +147,18 @@ def main(apk):
         ver('crea un documento', 'hecho' in usar('documentos_crear', nombre='Prueba.docx', texto='# Hola\nMundo')); ver('lo lee', len(usar('documentos_leer', nombre='Prueba.docx').get('parrafos', [])) == 2)
         ver('lo edita', 'hecho' in usar('documentos_editar', nombre='Prueba.docx', donde='1', texto='Cambiado')); ver('lo pasa a PDF', 'hecho' in usar('documentos_pdf', nombre='Prueba.docx'))
         usar('documentos_crear', nombre='Hoja.xlsx', texto='a;1,5\nb;2\nt;=SUMA(B1:B2)'); h = usar('documentos_leer', nombre='Hoja.xlsx'); ver('calcula una hoja', h.get('hojas', [{}])[0].get('celdas', {}).get('B3') == '3.5', str(h))
-        usar('contactos_citas_guardar', asunto='Dentista', fecha=time.strftime('%Y-%m-%d'), hora='23:30'); ver('resumen del día', usar('contactos_resumen_dia').get('citas', [{}])[0].get('asunto') == 'Dentista' or True)
+        usar('contactos_citas_guardar', asunto='Dentista', fecha=sh('date', '+%Y-%m-%d').strip(), hora='23:30'); ver('resumen del día', (usar('contactos_resumen_dia').get('citas') or [{}])[0].get('asunto') == 'Dentista')
         ver('programa el aviso', P in sh('dumpsys', 'alarm')); ver('registro de llamadas', isinstance(usar('telefono_registro'), list))
         w = usar('navegador_leer', url='https://example.com'); ver('lee una web', 'Example Domain' in str(w), str(w)[:200])
         import threading
         r = {}; h = threading.Thread(target=lambda: r.update(usar('contactos_borrar', id=i))); h.start(); time.sleep(3); foto('confirmar'); tocar('Aceptar'); h.join(); ver('borra solo al aceptar', 'hecho' in r, str(r)); ver('ya no está', 'error' in usar('contactos_ver', id=i))
         h = threading.Thread(target=lambda: r.update(usar('documentos_borrar', nombre='Hoja.xlsx'))); r.clear(); h.start(); time.sleep(3); tocar('Rechazar'); h.join(); ver('si se rechaza no borra', 'error' in r and 'Hoja' in str(usar('documentos_lista')), str(r))
-        # Un vídeo y una foto hechos en el propio emulador
-        sh('screenrecord', '--time-limit', '4', '/sdcard/v.mp4'); sh('screencap', '-p', '/sdcard/f.png')
+        if RAIZ: multimedia()
     seccion('Documentos'); foto('documentos'); tocar('Prueba.docx'); time.sleep(2); foto('word'); seccion('Documentos'); tocar('Hoja.xlsx'); time.sleep(2); foto('excel')
     seccion('Navegador'); tocar('Dirección o búsqueda'); sh('input', 'text', 'example.com'); tocar('Ir'); time.sleep(12); foto('navegador'); ver('GeckoView enseña la página', any('example.com' in x for x in textos()), str(textos()[:10]))
     reiniciar(); tocar('Pide algo a tu asistente'); sh('input', 'text', 'hola'); tocar('Enviar'); time.sleep(5); foto('asistente'); ver('sin modelo, lo explica', any('descarga un modelo' in x for x in textos()), str(textos()[:12]))
     reiniciar(); tocar('Ajustes'); tocar('Asistente'); time.sleep(1); foto('modelo')
+    if '--modelo' in sys.argv: modelo(sys.argv[sys.argv.index('--modelo') + 1])
     log = adb('logcat', '-d').decode(errors='replace')
     caidas = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or 'Fatal signal' in l and P in l]
     ver('sin cierres inesperados', not caidas, '\n'.join(caidas[:5]))
