@@ -153,7 +153,8 @@ def una_a_una():
     ver('lo edita', 'hecho' in usar('documentos_editar', nombre='Prueba.docx', donde='1', texto='Cambiado')); ver('lo pasa a PDF', 'hecho' in usar('documentos_pdf', nombre='Prueba.docx'))
     usar('documentos_crear', nombre='Hoja.xlsx', texto='a;1,5\nb;2\nt;=SUMA(B1:B2)'); h = usar('documentos_leer', nombre='Hoja.xlsx'); ver('calcula una hoja', h.get('hojas', [{}])[0].get('celdas', {}).get('B3') == '3.5', str(h))
     r, _ = confirmando('Rechazar', 'documentos_borrar', nombre='Hoja.xlsx'); ver('si se rechaza no borra', 'no ha confirmado' in str(r) and 'Hoja' in str(usar('documentos_lista')), str(r))
-    usar('contactos_citas_guardar', asunto='Dentista', fecha=sh('date', '+%Y-%m-%d').strip(), hora='23:30'); ver('resumen del día', (usar('contactos_resumen_dia').get('citas') or [{}])[0].get('asunto') == 'Dentista')
+    # A última hora y sin antelación: con los 15 minutos de costumbre, el aviso ya habría pasado si la prueba corre de noche.
+    usar('contactos_citas_guardar', asunto='Dentista', fecha=sh('date', '+%Y-%m-%d').strip(), hora='23:59', aviso=0); ver('resumen del día', (usar('contactos_resumen_dia').get('citas') or [{}])[0].get('asunto') == 'Dentista')
     ver('programa el aviso', 'app.suite.contactos' in sh('dumpsys', 'alarm')); ver('registro de llamadas', isinstance(usar('telefono_registro'), list))
     w = usar('navegador_leer', url='https://example.com'); ver('lee una web', 'Example Domain' in str(w), str(w)[:200])
     abrir('asistente'); r, _ = confirmando('Aceptar', 'telefono_llamar', numero='600111222'); time.sleep(3); foto('llamada')
