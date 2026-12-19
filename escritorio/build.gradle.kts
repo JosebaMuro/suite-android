@@ -15,7 +15,12 @@ kotlin {
     sourceSets["main"].kotlin.srcDir(rootProject.file("ui/src")) // las mismas pantallas que Android
 }
 sourceSets["main"].resources.srcDir(rootProject.file("avatares"))
-tasks.processResources { exclude("*/animations/**"); filesMatching("version.txt") { expand("version" to numero) } }
+tasks.processResources {
+    val datos = mapOf("version" to numero)
+    inputs.properties(datos)
+    exclude("*/animations/**")
+    filesMatching("version.txt") { expand(datos) }
+}
 
 dependencies {
     implementation(project(":core"))

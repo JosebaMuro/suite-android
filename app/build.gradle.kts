@@ -13,7 +13,7 @@ val rutaClave: String? = System.getenv("CLAVE_FIRMA")?.takeIf { file(it).exists(
 
 android {
     namespace = "app.suite"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } } // lo pide GeckoView
 
     defaultConfig {
         applicationId = "app.suite"
