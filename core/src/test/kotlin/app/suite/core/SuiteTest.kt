@@ -67,6 +67,7 @@ class SuiteTest {
         assertEquals("1234.5", Formato.numero("1.234,5 €")!!.toPlainString()); assertEquals("1234.5", Formato.numero("1234.5")!!.toPlainString())
         assertEquals("-1.234.567,80 €", Formato.euros(Dec("-1234567.8"))); assertEquals("0,00 €", Formato.euros(Dec("-0.001")))
         assertEquals(LocalDate.of(2026, 3, 5), Formato.fecha("5/3/2026")); assertEquals(null, Formato.fecha("31/02/2026"))
+        assertEquals("sábado, 19 de diciembre", Formato.diaLargo(LocalDate.of(2026, 12, 19)))
         listOf("12345678Z", "X1234567L", "A58818501", "B-58378431", "Q2826000H").forEach { assertEquals(null, Formato.errorNif(it), it) }
         listOf("12345678A", "A58818502", "hola", "1234567Z").forEach { assertNotNull(Formato.errorNif(it), it) }
         assertEquals(null, Formato.errorIban("ES91 2100 0418 4502 0005 1332")); assertNotNull(Formato.errorIban("ES91 2100 0418 4502 0005 1333"))

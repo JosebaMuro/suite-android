@@ -34,7 +34,7 @@ def centro(n):
     return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
 
 
-def tocar(t, exacto=True, veces=10, obligatorio=True, i=0):
+def tocar(t, exacto=True, veces=6, obligatorio=True, i=0):
     for k in range(veces):
         ns = [n for n in arbol() if n.get('text') and (n.get('text') == t if exacto else t in n.get('text'))]
         if len(ns) > i:
@@ -77,12 +77,12 @@ def usar(h, **a):
 
 
 def ver(n, ok, d=''):
-    print(('BIEN  ' if ok else 'MAL   ') + n + (f'  {d}' if d or not ok else ''), flush=True)
+    print(time.strftime('%H:%M:%S '), ('BIEN  ' if ok else 'MAL   ') + n + (f'  {d}' if d or not ok else ''), flush=True)
     if not ok: fallos.append(f'{n}: {d}')
 
 
 def main(apk):
-    print(adb('install', '-r', '-g', apk, t=600).decode())
+    print('--- instalar', flush=True); print(adb('install', '-r', '-g', apk, t=600).decode())
     sh('settings', 'put', 'secure', 'long_press_timeout', '1500')
     print(sh('am', 'start', '-W', '-n', f'{P}/.MainActivity')); time.sleep(6)
     foto('01-arranque'); esperar('Pide algo a tu asistente'); foto('02-inicio')

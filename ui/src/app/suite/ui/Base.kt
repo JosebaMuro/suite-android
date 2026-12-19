@@ -76,6 +76,8 @@ interface Vista {
     fun falta(s: Seccion): String? = null
     fun pedir(s: Seccion, alTerminar: () -> Unit) {}
 
+    /** La persona ha pedido al sistema que no haya animaciones. */
+    val quieto: Boolean get() = false
     val dictar: ((alTerminar: (String) -> Unit) -> Unit)? get() = null
     val hablar: ((String) -> Unit)? get() = null
     val navegador: (@Composable (url: String, alCambiar: (url: String, titulo: String) -> Unit, modifier: Modifier) -> Unit)? get() = null
@@ -154,7 +156,7 @@ fun Avatar(v: Vista, id: String, estado: EstadoAvatar, tam: Dp, modifier: Modifi
     val img by produceState<ImageBitmap?>(null, id, estado) {
         val (a, b) = withContext(Dispatchers.IO) { cuadro(v, "$id/cuadros/${carpeta}0.webp") to cuadro(v, "$id/cuadros/${carpeta}1.webp") }
         value = a
-        while (true) {
+        while (!v.quieto) {
             // En reposo solo parpadea de vez en cuando: así no gasta batería.
             if (estado == EstadoAvatar.REPOSO) { delay(3500L + (id.hashCode() and 0xFFF)); value = b; delay(140); value = a } else { delay(550); value = b; delay(550); value = a }
         }

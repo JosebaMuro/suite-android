@@ -166,7 +166,7 @@ private fun Inicio(v: Vista, nav: Navegacion, charla: Charla, rejilla: Boolean) 
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Avatar(v, "asistente", EstadoAvatar.REPOSO, 72.dp, Modifier.clickable { nav.abrir(Ruta.Charla) })
-                    Text(LocalDate.now().let { d -> "${d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, ES).replaceFirstChar(Char::uppercase)}, ${d.dayOfMonth} de ${d.month.getDisplayName(java.time.format.TextStyle.FULL, ES)}" }, style = MaterialTheme.typography.headlineMedium)
+                    Text(Formato.diaLargo(LocalDate.now()).replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.headlineMedium)
                 }
                 OutlinedTextField(pregunta, { pregunta = it }, Modifier.fillMaxWidth(), placeholder = { Text("Pide algo a tu asistente") }, maxLines = 4,
                     trailingIcon = { Row {
@@ -194,8 +194,6 @@ private fun Inicio(v: Vista, nav: Navegacion, charla: Charla, rejilla: Boolean) 
         }
     }
 }
-
-private val ES = java.util.Locale.forLanguageTag("es")
 
 @Composable
 private fun Grupo(t: String, l: List<String>, abrir: () -> Unit) = Surface(Modifier.fillMaxWidth().clickable(onClick = abrir), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
