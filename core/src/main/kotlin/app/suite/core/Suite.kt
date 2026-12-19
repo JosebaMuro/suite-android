@@ -273,7 +273,10 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
     }))
 
     fun pdfVenta(id: String): File = (almacen.leer("ventas", id) ?: throw ErrorHerramienta("No existe ese documento.")).let { v ->
-        escribir("${v.texto("tipo")} ${v.optString("numero", "borrador")}.pdf", Pdf.venta(v, empresa, almacen.leer("clientes", v.texto("cliente")) ?: JSONObject()))
+        val b = Pdf.venta(v, empresa, almacen.leer("clientes", v.texto("cliente")) ?: JSONObject())
+        // El PDF de un borrador se sustituye cada vez, y desaparece cuando ya está el definitivo.
+        val borrador = File(documentos, Archivos.limpio("${v.texto("tipo")} borrador $id.pdf"))
+        if (v.texto("numero").isEmpty()) borrador.apply { writeBytes(b) } else escribir("${v.texto("tipo")} ${v.texto("numero")}.pdf", b).also { borrador.delete() }
     }
 
     /** Guarda las nóminas del mes, sus recibos y, si están todos los IBAN, la remesa para el banco. */
@@ -317,6 +320,8 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
     // ---- Las aplicaciones instaladas
 
     /** En Agente: apunta las herramientas de cada aplicación instalada. Solo pregunta a las que han cambiado. */
+    @Volatile private var descubiertas: Set<Seccion> = emptySet()
+
     @Synchronized
     fun descubrir() {
         if (!ecosistema || Seccion.ASISTENTE !in secciones) return
@@ -329,6 +334,7 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
             } catch (_: ErrorHerramienta) { continue }
             nucleo.sustituir(s, l.getJSONArray("herramientas").objetos().map { x -> ajena(s, x) })
         }
+        descubiertas = hay
     }
 
     private fun ajena(s: Seccion, x: JSONObject): Herramienta {
@@ -382,7 +388,11 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
             }
         }) else emptyList())
 
-    init { registrar(); cargarAgentes() }
+    init {
+        registrar(); cargarAgentes()
+        // Al instalar o quitar una aplicación, lo que puede hacer el agente cambia en el momento.
+        if (ecosistema && Seccion.ASISTENTE in secciones) vecinos.alCambiar += { s -> if ((s in vecinos.instaladas()) != (s in descubiertas)) runCatching { descubrir() } }
+    }
 
 
     // ---- Herramientas

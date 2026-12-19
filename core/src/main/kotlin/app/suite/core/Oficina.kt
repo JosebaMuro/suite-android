@@ -92,9 +92,9 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
         try {
             usar(Seccion.CORREO, "correo_enviar", JSONObject().put("para", e.para).put("asunto", e.asunto).put("texto", e.texto).put("adjuntos", pdf))
         } catch (x: ErrorHerramienta) {
-            throw ErrorHerramienta("${Tablas.ventas.titulo(v)} está emitido, pero el correo no ha salido: ${x.message} Al volver a intentarlo no se emitirá otra vez.")
+            throw ErrorHerramienta("${Tablas.ventas.titulo(v)} ya tiene su número, pero el correo no ha salido: ${x.message} Al volver a intentarlo no se emitirá otra vez.")
         }
         s.almacen.guardar("ventas", s.almacen.leer("ventas", v.texto("id"))!!.put("enviado", JSONObject().put("fecha", LocalDate.now().toString()).put("para", e.para)))
-        return JSONObject().put("hecho", "${Tablas.ventas.titulo(v)} enviado a ${e.para}").put("numero", v.texto("numero")).put("archivo", pdf)
+        return JSONObject().put("hecho", "${Tablas.ventas.titulo(v)} ${if (v.texto("tipo") == "Factura") "enviada" else "enviado"} a ${e.para}").put("numero", v.texto("numero")).put("archivo", pdf)
     }
 }

@@ -14,7 +14,9 @@ Trae su propio asistente, y tu agente puede usar las mismas herramientas por **M
 
 | | |
 | --- | --- |
-| ![Inicio en el móvil](docs/img/movil-inicio.png) | ![Inicio en el ordenador](docs/img/pc-inicio.png) |
+| ![Agente en el móvil](docs/img/movil-inicio.png) | ![Una factura antes de mandarla](docs/img/movil-factura.png) |
+
+![Cuatro de las aplicaciones](docs/img/movil-apps.png)
 
 ## Qué hace
 

@@ -93,7 +93,7 @@ def usar(h, **a):
     except urllib.error.HTTPError as e: return {'error': json.load(e).get('error')}
 
 
-def confirmando(boton, h, nombre='', **a):
+def confirmando(boton, h, captura='', **a):
     """Pide algo delicado y toca Aceptar o Rechazar. Devuelve el resultado y lo que se leía en la pantalla."""
     r = {}; x = threading.Thread(target=lambda: r.update(usar(h, **a))); x.start()
     t = []
@@ -101,7 +101,7 @@ def confirmando(boton, h, nombre='', **a):
         t = textos()
         if boton in t or not x.is_alive(): break
         time.sleep(.5)
-    if nombre: foto(nombre)
+    if captura: foto(captura)
     if x.is_alive(): tocar(boton)
     x.join(); return r, ' '.join(t)
 
@@ -150,7 +150,7 @@ def una_a_una():
     ver('crea un documento', 'hecho' in usar('documentos_crear', nombre='Prueba.docx', texto='# Hola\nMundo')); ver('lo lee', len(usar('documentos_leer', nombre='Prueba.docx').get('parrafos', [])) == 2)
     ver('lo edita', 'hecho' in usar('documentos_editar', nombre='Prueba.docx', donde='1', texto='Cambiado')); ver('lo pasa a PDF', 'hecho' in usar('documentos_pdf', nombre='Prueba.docx'))
     usar('documentos_crear', nombre='Hoja.xlsx', texto='a;1,5\nb;2\nt;=SUMA(B1:B2)'); h = usar('documentos_leer', nombre='Hoja.xlsx'); ver('calcula una hoja', h.get('hojas', [{}])[0].get('celdas', {}).get('B3') == '3.5', str(h))
-    r, _ = confirmando('Rechazar', 'documentos_borrar', nombre='Hoja.xlsx'); ver('si se rechaza no borra', 'error' in r and 'Hoja' in str(usar('documentos_lista')), str(r))
+    r, _ = confirmando('Rechazar', 'documentos_borrar', nombre='Hoja.xlsx'); ver('si se rechaza no borra', 'no ha confirmado' in str(r) and 'Hoja' in str(usar('documentos_lista')), str(r))
     usar('contactos_citas_guardar', asunto='Dentista', fecha=sh('date', '+%Y-%m-%d').strip(), hora='23:30'); ver('resumen del día', (usar('contactos_resumen_dia').get('citas') or [{}])[0].get('asunto') == 'Dentista')
     ver('programa el aviso', 'app.suite.contactos' in sh('dumpsys', 'alarm')); ver('registro de llamadas', isinstance(usar('telefono_registro'), list))
     w = usar('navegador_leer', url='https://example.com'); ver('lee una web', 'Example Domain' in str(w), str(w)[:200])
@@ -235,17 +235,16 @@ def modelo(f):
     open('m.xml', 'w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"archivo\">{n}</string><long name=\"bytes\" value=\"{os.path.getsize(f)}\" /></map>")
     adb('push', 'm.xml', '/data/local/tmp/m.xml'); sh(f'mkdir -p {x} && cp /data/local/tmp/m.xml {x}/motor.xml && chown -R {u} {x} && restorecon -R {x} && chown -R {u} {d}; chmod -R 777 {d}')
     def preguntar(t, s=420, acepta=''):
-        tocar('Escribe aquí'); escribe(t); tocar('Enviar'); i = time.time(); time.sleep(4); visto = ''
+        abrir('asistente', True); tocar('Pide algo a tu asistente'); escribe(t); tocar('Enviar'); i = time.time(); time.sleep(4); visto = ''
         while time.time() - i < s:
             l = textos()
             if acepta and 'Aceptar' in l: visto = ' '.join(l); foto('ia-confirmar'); tocar('Aceptar'); time.sleep(2); continue
             if not any(x.endswith('…') for x in l): break
             time.sleep(3)
         r = textos(); print(f'{time.time() - i:.0f} s', r[-8:], flush=True); return ' '.join(r[6:]).lower(), visto
-    def charla(): abrir('asistente', True); tocar('Autochequeo', exacto=False, obligatorio=False, veces=1); atras(); sh('input', 'tap', '130', '280'); time.sleep(2)
     abrir('asistente', True); tocar('Autochequeo', exacto=False); time.sleep(1); foto('chequeo'); ver('reconoce el modelo', any('Gemma 4 E2B' in x for x in textos()), str(textos()[-16:]))
-    charla(); r, _ = preguntar('Que citas tengo hoy'); foto('ia-1'); ver('el modelo consulta la agenda en la otra aplicación', 'dentista' in r, r[:400])
-    charla(); antes = len(glob.glob('/tmp/correo/enviado/*')); r, v = preguntar('Haz una factura a Ana Ruiz de 1 reja forjada y mandasela por correo', 600, 'si'); foto('ia-2')
+    r, _ = preguntar('Que citas tengo hoy'); foto('ia-1'); ver('el modelo consulta la agenda en la otra aplicación', 'dentista' in r, r[:400])
+    antes = len(glob.glob('/tmp/correo/enviado/*')); r, v = preguntar('Haz una factura a Ana Ruiz de 1 reja forjada y mandasela por correo', 600, 'si'); foto('ia-2')
     n = len(glob.glob('/tmp/correo/enviado/*')) - antes; ver('el modelo del móvil hace la factura y la manda', n == 1 and 'Reja forjada' in v, f'enviados {n}. {r[:500]}')
 
 

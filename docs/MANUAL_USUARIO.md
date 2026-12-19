@@ -55,6 +55,8 @@ Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro 
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
 3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
 
+![Cuatro de las aplicaciones](img/movil-apps.png)
+
 Cada aplicación funciona por su cuenta. Si además instalas **Agente**, la IA trabaja con las que haya. Puedes añadir o quitar piezas cuando quieras: Agente se entera solo.
 
 **Para hacer facturas y mandarlas hablando** hacen falta cuatro: Agente, Contactos, Facturación y Correo.

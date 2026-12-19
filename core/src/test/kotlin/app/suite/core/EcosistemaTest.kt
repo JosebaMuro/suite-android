@@ -92,6 +92,7 @@ class EcosistemaTest {
         val numero = (r as JSONObject).getString("numero")
         val (correo, adjuntos) = m.correos.single()
         assertEquals("ana@ejemplo.es", correo.getString("para")); assertTrue(numero in correo.getString("asunto")); assertTrue(numero in preguntas[0])
+        assertEquals(listOf("Factura $numero.pdf"), m[Seccion.FACTURACION].documentos.list()!!.toList(), "no queda el borrador")
         assertEquals("%PDF", adjuntos.single().decodeToString(0, 4))
         assertEquals("ana@ejemplo.es", m[Seccion.FACTURACION].almacen.leer("ventas", id)!!.getJSONObject("enviado").getString("para"))
         assertEquals(Dec(3), m[Seccion.INVENTARIO].gestion.existencias()[art])
@@ -108,7 +109,7 @@ class EcosistemaTest {
         val id = (m.agente("facturacion_preparar", "cliente" to "Ana", "lineas" to lineas(linea("Reja", "1", "100"))).first as JSONObject).getString("id")
         m.sinRed = true
         val e = assertFailsWith<ErrorHerramienta> { m.agente("facturacion_enviar", "id" to id) }
-        assertTrue("está emitido" in e.message!! && "No hay conexión" in e.message!!)
+        assertTrue("ya tiene su número" in e.message!! && "No hay conexión" in e.message!!)
         m.sinRed = false
         m.agente("facturacion_enviar", "id" to id)
         assertEquals(1, m.correos.size); assertEquals(1, m[Seccion.FACTURACION].almacen.listar("ventas").size)
@@ -168,9 +169,9 @@ class EcosistemaTest {
         val todo = Agente("a", "", true, Seccion.entries.associateWith { Riesgo.CONFIRMAR })
         fun hay(n: String) = a.nucleo.visiblesPara(todo).any { it.nombre == n }
         assertTrue(hay("documentos_crear") && hay("asistente_recordar") && !hay("facturacion_enviar"))
-        m.instalar(Seccion.FACTURACION); a.descubrir(); assertTrue(hay("facturacion_enviar"))
+        m.instalar(Seccion.FACTURACION); assertTrue(hay("facturacion_enviar"))
         m.llamadas.clear(); a.descubrir(); assertTrue(m.llamadas.isEmpty(), "no vuelve a preguntar lo que ya sabe")
-        m.quitar(Seccion.DOCUMENTOS); a.descubrir(); assertFalse(hay("documentos_crear"))
+        m.quitar(Seccion.DOCUMENTOS); assertFalse(hay("documentos_crear"))
         // Una app nunca hace algo delicado sin que conste que se ha aceptado.
         assertTrue("aceptar" in assertFailsWith<ErrorHerramienta> { a.vecinos.pedir(Seccion.FACTURACION, "ejecutar", JSONObject().put("nombre", "facturacion_emitir").put("datos", JSONObject().put("id", "1"))) }.message!!)
     }
