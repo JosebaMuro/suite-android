@@ -116,9 +116,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :app:assembleRelease -Pabi=x86_64 --console=plain
       - run: sudo apt-get install -y imagemagick > /dev/null
-      - name: Descargar el modelo de IA
+      - name: Descargar el modelo de IA que usa la app
         run: |
-          curl -fL --retry 3 -o gemma-4-E2B-it.litertlm https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm
+          for u in $(grep -oE '"\$HF[^"]+litertlm"' core/src/main/kotlin/app/suite/core/MotorLocal.kt | tr -d '"' | sed 's|\$HF|https://huggingface.co/litert-community|'); do
+            echo "== $u"; curl -sI "$u" | grep -iE '^(HTTP|x-repo-commit|x-linked)'
+            case $u in *E2B*) curl -fL --retry 3 -o gemma-4-E2B-it.litertlm "$u";; esac
+          done
           ls -la *.litertlm; free -g; df -h . | tail -1
       - name: Permitir la aceleración
         run: |
