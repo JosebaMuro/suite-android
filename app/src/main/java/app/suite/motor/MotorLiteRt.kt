@@ -40,7 +40,8 @@ class MotorLiteRt private constructor(private val engine: Engine, val archivo: S
             try {
                 engine.initialize()
             } catch (t: Throwable) {
-                engine.close()
+                // Sin iniciar, close() también falla y taparía el motivo de verdad
+                runCatching { engine.close() }
                 throw t
             }
             return MotorLiteRt(engine, archivo.name, acelerador)

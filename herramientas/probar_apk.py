@@ -87,7 +87,7 @@ RAIZ = '--raiz' in sys.argv  # solo en un emulador: permite poner archivos dentr
 def multimedia():
     """Un vídeo y una foto hechos en el propio emulador, editados por el agente."""
     d = f'/data/data/{P}/files/suite/multimedia'
-    sh('input', 'keyevent', '3'); sh('screenrecord', '--time-limit', '5', '--bit-rate', '2000000', '/data/local/tmp/v.mp4'); sh('screencap', '-p', '/data/local/tmp/f.png')
+    sh('input', 'keyevent', '3'); sh('screenrecord --time-limit 6 --bit-rate 2000000 /data/local/tmp/v.mp4 & for i in 1 2 3 4; do input swipe 500 1800 500 400 300; input swipe 500 400 500 1800 300; done; wait'); sh('screencap', '-p', '/data/local/tmp/f.png')
     sh(f'cp /data/local/tmp/v.mp4 /data/local/tmp/f.png {d}/ && chown $(stat -c %U:%G {d}) {d}/* && restorecon -R {d}'); sh('am', 'start', '-n', f'{P}/.MainActivity')
     ver('ve los archivos', len(usar('multimedia_lista')) == 2)
     ver('retoca una foto', 'hecho' in usar('multimedia_imagen', nombre='f.png', girar=1, ancho=300, filtro='sepia', brillo=10))
@@ -160,6 +160,7 @@ def main(apk):
     reiniciar(); tocar('Ajustes'); tocar('Asistente'); time.sleep(1); foto('modelo')
     if '--modelo' in sys.argv: modelo(sys.argv[sys.argv.index('--modelo') + 1])
     log = adb('logcat', '-d').decode(errors='replace')
+    print('\n'.join([l[:400] for l in log.splitlines() if re.search(r'litert|tflite|LiteRt|Transformer|MuxerWrapper|ExoPlayerImpl.*rror', l)][-60:]))
     caidas = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or 'Fatal signal' in l and P in l]
     ver('sin cierres inesperados', not caidas, '\n'.join(caidas[:5]))
     if caidas: i = log.index('FATAL EXCEPTION') if 'FATAL EXCEPTION' in log else 0; print(log[i - 300:i + 5000])

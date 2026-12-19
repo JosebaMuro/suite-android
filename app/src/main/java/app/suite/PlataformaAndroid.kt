@@ -147,7 +147,11 @@ class MediosAndroid(private val c: Context) : Medios {
             }).build().also { it.start(comp, destino.path) }
         }
         if (!fin.await(1, TimeUnit.HOURS)) { h.post { t?.cancel() }; destino.delete(); throw ErrorHerramienta("Ha tardado demasiado.") }
-        error?.let { destino.delete(); throw ErrorHerramienta("No se ha podido editar: ${it.errorCodeName}.") }
+        error?.let { destino.delete(); throw ErrorHerramienta(when (it.errorCode) {
+            ExportException.ERROR_CODE_MUXING_TIMEOUT -> "Ese tramo no tiene imágenes suficientes. Prueba con otros segundos."
+            ExportException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED, ExportException.ERROR_CODE_IO_UNSPECIFIED -> "Este móvil no puede leer ese archivo."
+            else -> "No se ha podido editar: ${it.errorCodeName}."
+        }) }
     }
     private fun pieza(f: File, conf: MediaItem.Builder.() -> Unit = {}) = EditedMediaItem.Builder(MediaItem.Builder().setUri(Uri.fromFile(f)).apply(conf).build())
     private fun una(e: EditedMediaItem) = Composition.Builder(EditedMediaItemSequence.Builder(e).build()).build()
