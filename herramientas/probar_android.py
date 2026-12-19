@@ -114,7 +114,8 @@ def ver(n, ok, d=''):
 
 def caidas(tope=4):
     """Los cierres inesperados que hay en el registro de Android."""
-    log = adb('logcat', '-d').decode(errors='replace'); ms = list(re.finditer('FATAL EXCEPTION|Fatal signal', log))
+    # Solo los de las aplicaciones: «uiautomator», con el que esta prueba lee la pantalla, a veces se cierra él solo.
+    log = adb('logcat', '-d').decode(errors='replace'); ms = [m for m in re.finditer('FATAL EXCEPTION|Fatal signal', log) if m.group() == 'Fatal signal' or 'Process: app.suite' in log[m.start():m.start() + 400]]
     for m in ms[:tope]: print(log[max(0, m.start() - 200):m.start() + 3000], '\n-----', flush=True)
     return len(ms)
 
@@ -243,7 +244,7 @@ def freellm():
         time.sleep(3)
     foto('freellm-respuesta'); print('          respuesta de un proveedor sin clave:', textos()[-2:], flush=True)
     tocar('Abrir el panel'); time.sleep(12); foto('freellm-panel'); r = sh('dumpsys', 'activity', 'activities').split('ResumedActivity')[-1][:200]
-    ver('abre el panel', 'freellm.Panel' in r, r); print('          panel:', textos()[:25])
+    ver('abre el panel', 'freellm.Panel' in r, r)  # no se lee su contenido: es una página web y «uiautomator» se cierra al intentarlo
     atras(); time.sleep(2); ver('vuelve a Agente', esperar('proveedores listos', 60))
     tocar('Parar FreeLLMAPI'); time.sleep(8); ver('se para', not sh('pgrep', '-f', 'server/dist/index.js').strip())
     tocar('Dentro del móvil'); time.sleep(2)
