@@ -20,7 +20,7 @@ Trae su propio asistente, y tu agente puede usar las mismas herramientas por **M
 
 ## Qué hace
 
-- **Asistente y secretaría:** agenda, huecos libres, avisos, memoria y rutinas diarias. Con un modelo dentro del móvil, FreeLLMAPI, Ollama o cualquier servidor compatible con OpenAI.
+- **Asistente y secretaría:** agenda, huecos libres, avisos, memoria y rutinas diarias. Con un modelo dentro del móvil, el FreeLLMAPI que Agente lleva incluido, Ollama o cualquier servidor compatible con OpenAI.
 - **Cerca de cien herramientas para agentes**, con permisos por sección. Llamar, enviar, emitir y borrar esperan siempre a que lo aceptes en pantalla.
 - **Contactos, citas y tareas**, marcador y tonos.
 - **Correo** con varias cuentas (IMAP y SMTP).

@@ -1,6 +1,6 @@
 # Suite: manual técnico
 
-Versión 2.0.1. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
+Versión 2.0.2. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
 
 ## Contenido
 
@@ -187,6 +187,7 @@ La respuesta es `{"resultado": …}` o `{"error": "…"}`.
 
 **Modelos.** Todos cumplen `ModeloIA`:
 
+- `FreeLlm`: el FreeLLMAPI que va dentro de Agente. Ver «FreeLLMAPI incluido» en la sección 11.
 - `ModeloHttp`: cualquier servidor compatible con OpenAI (`/v1/chat/completions`). Manda `X-Session-Id` para que FreeLLMAPI mantenga el mismo modelo durante la charla.
 - `ModeloTexto`: para el modelo del móvil, que solo recibe texto. Le describe las herramientas en una línea cada una y entiende la respuesta `{"herramienta": …, "datos": …}`. Quita los huecos que los modelos pequeños rellenan con «[por definir]»; si aun así el JSON no vale, se lo devuelve para que lo repita, sin enseñárselo a la persona.
 
@@ -316,6 +317,28 @@ Los mínimos de memoria son una estimación prudente, no una medida.
 | Sesión estable después de reducir | Recupera el contexto |
 | Menos de 4 tokens/s | Propone un modelo más pequeño |
 | App o Android actualizados | Olvida los fallos y vuelve a medir |
+
+### FreeLLMAPI incluido
+
+El APK de Agente lleva el servidor FreeLLMAPI 0.16.55 y Node.js 24.23.0 para Android, tomados del APK que publica [Freellmapi-apk](https://github.com/JosebaMuro/Freellmapi-apk) (`v0.16.55-android.2`). La tarea `:app:freellmapi` lo descarga al compilar, comprueba su SHA-256 y saca de él `server.zip`, los certificados, la lista de bibliotecas y los `.so`. Para actualizarlo, publica allí una versión nueva y cambia la versión y las sumas en `app/build.gradle.kts`.
+
+| Pieza | Qué hace |
+| --- | --- |
+| `core/FreeLlm.kt` | Crea la cuenta (`POST /api/auth/setup`, o `login` si ya existe), pide la clave unificada (`GET /api/settings/api-key`) en cada turno, por si se cambia en el panel, y entrega un `ModeloHttp` que conserva la sesión |
+| `freellm/NodoIncluido.kt` | El proceso: extrae el servidor la primera vez y tras cada actualización, enlaza las bibliotecas de Node con su nombre original y lo arranca en `127.0.0.1:3001`, o en un puerto libre si ese está ocupado |
+| `freellm/Panel.kt` | El panel en un `WebView`, con la sesión ya iniciada, y la pantalla de Ajustes |
+
+- Node viaja como `libnode_exec.so` porque Android solo deja ejecutar lo que está en la carpeta de bibliotecas nativas. Por eso `useLegacyPackaging` sigue activo.
+- La contraseña de la cuenta y la clave que cifra las claves de los proveedores son aleatorias y se guardan con `Secretos` (Android Keystore). Si se pierden, hay que volver a poner las claves.
+- No se usa el modo `FREEAPI_DESKTOP`, que abre sesión a cualquier programa del mismo equipo. Otra aplicación del móvil puede llegar al puerto, pero sin la clave recibe un 401.
+- Es un servidor de modelos, no una puerta para agentes: no da acceso a ninguna herramienta ni a ningún dato de la Suite, y por eso no choca con la regla de no abrir otros servidores.
+- Si Agente muere de golpe, su Node puede seguir vivo: al arrancar se buscan en `/proc` los procesos lanzados con ese `index.js` y se cierran.
+- Se para con `SIGTERM` al elegir otro modelo o con **Parar FreeLLMAPI**.
+- Sin proveedores responde 503 con `no_providers_configured`; `ModeloHttp` lo convierte en «aún no tiene claves de proveedores».
+
+### Descarga del modelo
+
+La lleva `DownloadManager`. `Modelos.avisoDatos` decide si hay que preguntar: con una conexión de pago (`isActiveNetworkMetered`) se enseña el tamaño y la persona elige. `descargar(modelo, conDatos)` pone `setAllowedOverMetered` y `setAllowedOverRoaming` según lo elegido. Una descarga en `PAUSED_QUEUED_FOR_WIFI` se puede volver a pedir con datos; empieza de cero, que es donde estaba.
 
 ## 12. Partes propias de Android
 
@@ -486,7 +509,8 @@ Una bifurcación del proyecto necesita su propia clave (`keytool -genkeypair -ke
 | `NucleoTest` | Permisos, confirmación, secciones sensibles, servidor y protocolo |
 | `ArranqueTest` | Autoajuste del motor y autochequeo |
 | `SuiteTest` | Datos, ventas, nóminas, fiscal, contactos, Office, web, imagen, asistente, secretaría y rendimiento |
-| `EcosistemaTest` | Varias aplicaciones en la misma máquina: del contacto al correo, entregas sin repetir, aplicaciones que faltan o no contestan, archivos y copias |
+| `EcosistemaTest` | Varias aplicaciones en la misma máquina: del contacto al correo, entregas sin repetir, aplicaciones que faltan, que no contestan o que hay que despertar, archivos y copias |
+| `FreeLlmTest` | El FreeLLMAPI incluido contra uno de mentira con sus mismas respuestas. Con `SUITE_PRUEBA_FREELLM=carpeta-de-server.zip-descomprimido` y Node 22.13 o posterior, también contra el servidor de verdad |
 | `ReferenciaTest` | Que `docs/HERRAMIENTAS.md` coincide con el código |
 | `herramientas/probar_android.py` | Las doce en un emulador: cada una sola, y todas con un agente creado desde la pantalla. Con `--correo`, manda la factura a un servidor real con TLS y abre el PDF que llega. Con `--modelo ARCHIVO`, se lo encarga al modelo del móvil. También quita aplicaciones a mitad y prueba que un extraño no entra por el puente |
 
@@ -585,6 +609,17 @@ En el emulador, cinco formas de pedir una factura a Gemma 4 E2B dieron entre 0 y
 
 `Suite.descubrir()` apunta en el núcleo de Agente las herramientas de cada aplicación instalada. El catálogo se guarda con la fecha de instalación de cada una, para no arrancarlas todas al abrir. Al instalar o quitar una, Android avisa y se rehace.
 
+### Despertar a la que no contesta
+
+Android para las aplicaciones que no se usan, y algunos fabricantes no dejan que otra las arranque. Cuando el puente de una aplicación no se puede abrir, `VecinosAndroid.llamar` lanza `SinContestar`, que significa que la orden **no ha llegado**: se puede repetir sin miedo a hacerla dos veces. `Vecinos.insistir` llama entonces a `despertar(aplicación, paso)` y repite la orden:
+
+| Paso | Qué hace | Cuándo |
+| --- | --- | --- |
+| 0 | Envía un aviso a `app.suite.Despertador` con `FLAG_INCLUDE_STOPPED_PACKAGES` y espera hasta 1,5 s a que el puente conteste | Siempre |
+| 1 | Abre `app.suite.Despierta`, una actividad sin pantalla (`Theme.NoDisplay`) que se cierra en `onCreate`, y espera hasta 5 s | Solo si quien llama está a la vista: Android no deja abrir actividades desde segundo plano |
+
+Ni `Despertador` ni `Despierta` hacen nada: basta con que el proceso arranque. Están exportados sin permiso porque no dan acceso a ningún dato; lo único que consigue quien los use es arrancar la aplicación. Si la aplicación se cierra **a mitad** de una orden, solo se repiten las consultas (`herramientas`, `estado`, `resumen`, `tabla`, `empresa`, `archivos`, `archivo`); en las demás se avisa, porque pueden haber llegado a hacerse. En el hilo de la pantalla la espera se queda en 0,3 s.
+
 Una aplicación que no está en pantalla no puede abrir otras. Si una herramienta tiene que enseñar algo, devuelve `abrir` y lo abre Agente; si Agente tampoco está delante, pone una notificación.
 
 ## 22. Límites conocidos y decisiones
@@ -597,7 +632,10 @@ Una aplicación que no está en pantalla no puede abrir otras. Si una herramient
 | Office | Edición de textos y celdas. No es un procesador completo |
 | Navegador en el escritorio | Solo modo lectura; las páginas completas se abren en el navegador del sistema |
 | IA local | Solo en Android. En el ordenador, por Ollama u otro servidor |
-| FreeLLMAPI | No va incluido: se conecta al que ya tengas en marcha |
+| FreeLLMAPI | Va dentro de Agente en Android (arm64). En el escritorio se conecta al que ya tengas en marcha |
+| FreeLLMAPI y datos sensibles | El incluido reparte entre proveedores de internet: nunca cuenta como modelo propio, aunque `ia_propia` esté marcado |
+| FreeLLMAPI en segundo plano | Es un proceso hijo de Agente. Android puede cerrarlo si Agente lleva tiempo sin estar a la vista y sin su servidor en marcha; arranca otra vez con la siguiente pregunta |
+| Despertar aplicaciones | El aviso funciona en Android sin modificar. Donde el fabricante bloquea el arranque en segundo plano hace falta que quien despierta esté en pantalla |
 | Sincronización | No hay. Los datos se pasan con una copia |
 | Aplicaciones de terceros | No pueden entrar por el puente. Para ellas están MCP y REST, con clave y permisos |
 | Avisos de Facturación en Agente | Se calculan al abrir Agente, no en segundo plano |

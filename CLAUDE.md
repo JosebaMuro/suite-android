@@ -4,7 +4,9 @@
 - En Android cada sección es una aplicación (variante de `app/`); en el escritorio van todas juntas. Una sección solo guarda sus tablas: lo de las demás se lee por `almacen` y se cambia pidiéndoselo a su aplicación. Lo que tiene que ocurrir sí o sí en otra va con `entregar`.
 - Todo tiene que funcionar si falta cualquier otra aplicación, diciendo cuál.
 - `core/` es Kotlin sin Android: ahí va la lógica que se pueda probar sin móvil. Cada cambio lleva su prueba.
-- Todo lo que pueda hacer un agente es una `Herramienta` registrada en `Nucleo`. No abras otros servidores.
+- Todo lo que pueda hacer un agente es una `Herramienta` registrada en `Nucleo`. No abras otros servidores. El FreeLLMAPI incluido en Agente es un servidor de modelos, solo en `127.0.0.1` y con clave: no da acceso a herramientas ni a datos.
+- Lo que sale a internet, como el FreeLLMAPI incluido, nunca cuenta como modelo propio: no ve las secciones sensibles.
+- Si una aplicación no llega a recibir una orden, lanza `SinContestar`: solo eso se repite tras despertarla.
 - Llamar, enviar, emitir, presentar y borrar usan `Riesgo.CONFIRMAR`, sin excepciones.
 - Una sección con datos personales o fiscales va con `sensible = true`.
 - No subas claves de firma, certificados ni datos reales.

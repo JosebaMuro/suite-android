@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -111,10 +114,10 @@ val freellmapi = tasks.register("freellmapi") {
         d.deleteRecursively()
         val suma = sumas[arq] ?: throw GradleException("No hay FreeLLMAPI para $arq")
         val apk = File(temporaryDir, "freellmapi.apk")
-        java.net.URI("https://github.com/JosebaMuro/Freellmapi-apk/releases/download/v$version/FreeLLMAPI-$version-$arq.apk").toURL().openStream().use { e -> apk.outputStream().use { e.copyTo(it) } }
-        val real = java.security.MessageDigest.getInstance("SHA-256").digest(apk.readBytes()).joinToString("") { "%02x".format(it) }
+        URI("https://github.com/JosebaMuro/Freellmapi-apk/releases/download/v$version/FreeLLMAPI-$version-$arq.apk").toURL().openStream().use { e -> apk.outputStream().use { e.copyTo(it) } }
+        val real = MessageDigest.getInstance("SHA-256").digest(apk.readBytes()).joinToString("") { "%02x".format(it) }
         if (real != suma) throw GradleException("FreeLLMAPI-$version-$arq.apk no coincide con su suma: $real")
-        java.util.zip.ZipFile(apk).use { z ->
+        ZipFile(apk).use { z ->
             fun sacar(entrada: String, a: File) {
                 a.parentFile.mkdirs()
                 z.getInputStream(z.getEntry(entrada) ?: throw GradleException("A FreeLLMAPI le falta $entrada")).use { e -> a.outputStream().use { e.copyTo(it) } }

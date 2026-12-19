@@ -1,6 +1,6 @@
 # Suite: manual de usuario
 
-Versión 2.0.1, para Android, Windows y Linux.
+Versión 2.0.2, para Android, Windows y Linux.
 
 La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia. Un **asistente de IA** las usa por ti para adelantar trabajo: busca un contacto, le prepara la factura y se la manda por correo cuando tú la aceptas. También puedes conectar **tu propio agente de IA**.
 
@@ -51,7 +51,7 @@ Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro 
 | **Navegador** | Navegar con el motor de Firefox | |
 | **Multimedia** | Retocar fotos, audio y vídeo | |
 
-1. Descarga en el móvil los archivos `Suite-2.0.1-android-….apk` que quieras y ábrelos uno a uno.
+1. Descarga en el móvil los archivos `Suite-2.0.2-android-….apk` que quieras y ábrelos uno a uno.
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
 3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
 
@@ -65,7 +65,7 @@ Cada aplicación funciona por su cuenta. Si además instalas **Agente**, la IA t
 
 ### Si tienes la 2.0.0
 
-Llevaba una firma provisional y Android no deja instalar la 2.0.1 encima. Solo esta vez: haz una copia de seguridad desde **Agente**, desinstala las aplicaciones, instala las nuevas y recupera la copia. Las cuentas de correo y los archivos de Documentos y Multimedia no van en la copia: guárdalos antes.
+Llevaba una firma provisional y Android no deja instalar encima las siguientes. Solo esta vez: haz una copia de seguridad desde **Agente**, desinstala las aplicaciones, instala las nuevas y recupera la copia. Las cuentas de correo y los archivos de Documentos y Multimedia no van en la copia: guárdalos antes.
 
 ### Si vienes de la versión 1
 
@@ -75,15 +75,15 @@ La 1.0.0 era una sola aplicación, y las nuevas no la sustituyen. Haz en ella un
 
 Windows 10 u 11 de 64 bits. No hace falta instalar Java.
 
-- **Con instalador:** abre `Suite-2.0.1-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
-- **Sin instalar:** descomprime `Suite-2.0.1-windows-x64-portable.zip` y abre `Suite.exe`.
+- **Con instalador:** abre `Suite-2.0.2-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Sin instalar:** descomprime `Suite-2.0.2-windows-x64-portable.zip` y abre `Suite.exe`.
 
 ### Linux
 
 Distribuciones de 64 bits con entorno gráfico.
 
-- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.1-linux-x64.deb`
-- **Otras:** descomprime `Suite-2.0.1-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
+- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.2-linux-x64.deb`
+- **Otras:** descomprime `Suite-2.0.2-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
 
 Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget install ffmpeg` en Windows o `sudo apt install ffmpeg` en Linux.
 
@@ -160,16 +160,25 @@ En **Ajustes → Asistente**:
 | Opción | Dónde funciona | Ve tus datos sensibles |
 | --- | --- | --- |
 | **Dentro del móvil** (solo Android) | En el propio móvil, sin internet | Sí, porque no salen de él |
-| **FreeLLMAPI** | En internet, con los planes gratuitos de varios proveedores | No |
+| **FreeLLMAPI incluido** (solo Android) | En internet, con los planes gratuitos de varios proveedores | No |
 | **Ollama u otro servidor tuyo** | En tu ordenador | Sí, si marcas «El modelo funciona en mis equipos» |
 
-**Dentro del móvil.** Pulsa **Descargar** en el modelo recomendado: Gemma 4 E2B (2,5 GB) o E4B (3,5 GB, para móviles con mucha memoria). La descarga solo avanza con Wi-Fi y continúa aunque cierres la aplicación. También puedes importar un archivo `.litertlm`. Al terminar, pulsa **Medir la velocidad**: prueba la GPU y la CPU y se queda con la más rápida. Son modelos pequeños: van bien para consultas sencillas, pero se equivocan más que los grandes en encargos con varios pasos. Por eso los encargos de facturas dichos enteros no dependen de él: se resuelven con reglas fijas, en un par de segundos. En lo demás puede equivocarse o preguntar de más, pero nunca manda nada sin enseñártelo antes.
+**Dentro del móvil.** Pulsa **Descargar** en el modelo recomendado: Gemma 4 E2B (2,5 GB) o E4B (3,5 GB, para móviles con mucha memoria). La descarga continúa aunque cierres la aplicación. Con wifi empieza sin más; con datos móviles te dice antes cuánto ocupa y eliges entre **Descargar ya** o **Esperar a la wifi**. Si la dejas esperando, puedes pasarla a datos después con **Descargar ahora con datos móviles**. También puedes importar un archivo `.litertlm`. Al terminar, pulsa **Medir la velocidad**: prueba la GPU y la CPU y se queda con la más rápida. Son modelos pequeños: van bien para consultas sencillas, pero se equivocan más que los grandes en encargos con varios pasos. Por eso los encargos de facturas dichos enteros no dependen de él: se resuelven con reglas fijas, en un par de segundos. En lo demás puede equivocarse o preguntar de más, pero nunca manda nada sin enseñártelo antes.
 
-**FreeLLMAPI.** Necesitas la aplicación [FreeLLMAPI para Android](https://github.com/JosebaMuro/Freellmapi-apk) o el programa en tu ordenador, en marcha y con alguna clave de proveedor. Copia su clave unificada en **Clave** y pulsa **Probar y ver modelos**. No hay que cambiar la dirección si está en el mismo equipo. Para usar desde el móvil el que tienes en el ordenador, escribe `http://IP-DEL-ORDENADOR:3001/v1`.
+**FreeLLMAPI incluido.** Agente lleva dentro [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), que reparte tus preguntas entre los planes gratuitos de muchos proveedores. No hay que instalar nada ni crear ninguna cuenta:
+
+1. Pulsa **FreeLLMAPI incluido**. La primera vez tarda un poco, porque se instala.
+2. Pulsa **Añadir claves de proveedores**. Se abre su panel con la sesión ya iniciada.
+3. Pulsa **Añadir clave**, elige un proveedor y pega su clave. Cada proveedor la da gratis en su web. Puedes poner varios.
+4. Vuelve atrás. Escribe algo en **Pregunta de prueba** para comprobarlo.
+
+El panel guarda las claves cifradas en el móvil; se borran si desinstalas Agente. FreeLLMAPI arranca solo cuando el asistente lo necesita y solo se puede usar desde el propio móvil. Si ya tienes la aplicación FreeLLMAPI por separado, pueden convivir, pero cada una guarda sus claves.
+
+**Otro servidor: un FreeLLMAPI de fuera.** En Windows y Linux, o para usar desde el móvil el FreeLLMAPI de tu ordenador, elige **Otro servidor**, pulsa **FreeLLMAPI**, copia su clave unificada en **Clave** y pulsa **Probar y ver modelos**. Desde el móvil, escribe `http://IP-DEL-ORDENADOR:3001/v1`.
 
 **Ollama.** Pulsa **Ollama** y después **Probar y ver modelos** para elegir uno. Desde el móvil, cambia `127.0.0.1` por la dirección de tu ordenador.
 
-> **Datos sensibles** son los de contactos, teléfono, correo, facturación, fiscal y nóminas. Con un modelo de internet, el asistente ni siquiera sabe que esas secciones existen: solo trabaja con proveedores, inventario, documentos, navegador y multimedia. No marques «El modelo funciona en mis equipos» si usas FreeLLMAPI.
+> **Datos sensibles** son los de contactos, teléfono, correo, facturación, fiscal y nóminas. Con un modelo de internet, el asistente ni siquiera sabe que esas secciones existen: solo trabaja con proveedores, inventario, documentos, navegador y multimedia. Con el FreeLLMAPI incluido es siempre así. No marques «El modelo funciona en mis equipos» si usas un FreeLLMAPI de fuera.
 
 ### Memoria
 
@@ -382,11 +391,13 @@ La misma copia sirve para pasar los datos del móvil al ordenador y al revés. N
 | Qué pasa | Qué hacer |
 | --- | --- |
 | «Primero descarga un modelo» | Ve a **Ajustes → Asistente** y descarga uno, o elige FreeLLMAPI u Ollama |
-| La descarga del modelo no avanza | Solo usa Wi-Fi. Comprueba la conexión y que haya espacio |
+| La descarga del modelo no avanza | Si pone «En espera», está aguardando una wifi: pulsa **Descargar ahora con datos móviles**. Comprueba también la conexión y que haya espacio |
+| «FreeLLMAPI aún no tiene claves de proveedores» | Añade al menos una en **Ajustes → Asistente → FreeLLMAPI incluido → Añadir claves de proveedores** |
+| «FreeLLMAPI no arranca» | Cierra Agente del todo y vuelve a abrirlo. Si sigue igual, mira el **Autochequeo** |
 | El asistente dice que no puede ver mis contactos o facturas | Estás usando un modelo de internet. Usa el del móvil u Ollama |
 | «Para esto hace falta instalar la aplicación…» | Descárgala de la misma página. No hay que configurar nada más |
 | «…no reconoce esta aplicación» | Una de las dos es de la 2.0.0 o no viene de la página oficial. Instala las dos desde la página de versiones |
-| «…no contesta» | Ábrela una vez. Si el móvil cierra aplicaciones para ahorrar batería, quítale esa restricción |
+| «…no contesta y no se ha podido despertar» | Agente intenta ponerla en marcha él solo. Si aun así no puede, ábrela una vez y, en los ajustes del móvil, permítele el **inicio automático** y quítale el ahorro de batería |
 | El asistente se equivoca con encargos largos | Divídelos en pasos, o usa un modelo más grande por Ollama |
 | La IA del móvil va muy lenta | Pulsa **Medir la velocidad**, cierra otras apps y prueba el modelo E2B |
 | «Usuario o contraseña incorrectos» en el correo | Crea una contraseña de aplicación en la web de tu cuenta |
