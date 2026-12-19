@@ -1,6 +1,12 @@
 # Suite
 
-Agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia en una sola aplicación para **Android, Windows y Linux**. Un asistente de IA hace de secretaría con tus datos, y tu propio agente puede usar las mismas herramientas por **MCP**.
+Un ecosistema de aplicaciones de oficina que un agente de IA puede usar por ti. En **Android** son 12 aplicaciones sueltas: instalas las que te interesen y se entienden entre ellas. En **Windows y Linux**, un solo programa.
+
+> «Hazle a Ana una factura de dos rejas y mándasela.»
+>
+> Busca el contacto, toma el precio del inventario, prepara la factura, te enseña todo y, cuando aceptas, la envía por correo.
+
+Trae su propio asistente, y tu agente puede usar las mismas herramientas por **MCP**.
 
 ![Los avatares de las secciones](docs/avatares.png)
 
@@ -8,7 +14,9 @@ Agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegado
 
 | | |
 | --- | --- |
-| ![Inicio en el móvil](docs/img/movil-inicio.png) | ![Inicio en el ordenador](docs/img/pc-inicio.png) |
+| ![Agente en el móvil](docs/img/movil-inicio.png) | ![Una factura antes de mandarla](docs/img/movil-factura.png) |
+
+![Cuatro de las aplicaciones](docs/img/movil-apps.png)
 
 ## Qué hace
 
@@ -35,7 +43,7 @@ Tus datos están en tu equipo. Los sensibles no se enseñan a una IA en la nube.
 ```bash
 ./gradlew :core:test           # pruebas; basta con JDK 17
 ./gradlew :escritorio:run      # versión de escritorio
-./gradlew :app:assembleRelease # APK; necesita el SDK de Android
+./gradlew :app:assembleRelease # los 12 APK; necesita el SDK de Android
 ```
 
 Los detalles, incluida la clave de firma, están en el [manual técnico](docs/MANUAL_TECNICO.md#17-compilar).

@@ -35,8 +35,8 @@ class VistaPc(override val suite: Suite) : Vista {
     var ventana: Frame? = null
 
     override val autochequeo = Autochequeo(listOf(Comprobacion("archivos", "Archivos de la app") {
-        val faltan = app.suite.core.Seccion.entries.filter { recurso("${it.id}/cuadros/idle0.webp") == null }
-        if (faltan.isEmpty()) Resultado(Salud.BIEN, "${app.suite.core.Seccion.entries.size} secciones completas") else Resultado(Salud.AVISO, "Falta el avatar de ${faltan.joinToString { it.titulo }}")
+        val faltan = app.suite.core.Seccion.deOficina.filter { recurso("${it.id}/cuadros/idle0.webp") == null }
+        if (faltan.isEmpty()) Resultado(Salud.BIEN, "${app.suite.core.Seccion.deOficina.size} secciones completas") else Resultado(Salud.AVISO, "Falta el avatar de ${faltan.joinToString { it.titulo }}")
     }) + suite.comprobaciones() + Comprobacion("equipo", "Equipo") {
         Resultado(if (suite.plataforma.medios == null) Salud.AVISO else Salud.BIEN, "${System.getProperty("os.name")}, ${Runtime.getRuntime().availableProcessors()} núcleos, " + if (suite.plataforma.medios == null) "sin ffmpeg: no se puede editar audio ni vídeo" else "con ffmpeg")
     })

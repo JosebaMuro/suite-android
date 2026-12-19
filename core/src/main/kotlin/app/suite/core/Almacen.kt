@@ -23,8 +23,11 @@ interface Fuente {
  * Cada línea es una transacción completa, así que un corte de luz nunca deja una a medias: si la última
  * línea está incompleta, se descarta. Todo se tiene en memoria; el diario se reescribe cuando le sobra
  * más de la mitad.
+ *
+ * [marcar]: los identificadores nuevos llevan delante unas letras propias de esta instalación. Hace falta
+ * cuando otras aplicaciones los guardan: si se reinstala esta, el «1» de antes no puede ser otra ficha.
  */
-class Almacen(carpeta: File) {
+class Almacen(carpeta: File, private val marcar: Boolean = false) : Datos {
     private val archivo = File(carpeta.apply { mkdirs() }, "datos.jsonl")
     private val tablas = HashMap<String, LinkedHashMap<String, JSONObject>>()
     private var pendientes: JSONArray? = null
@@ -86,8 +89,10 @@ class Almacen(carpeta: File) {
     }
 
     /** Todo lo que se guarde dentro se confirma junto, o no se guarda nada si algo falla. */
+    val enTransaccion: Boolean @Synchronized get() = pendientes != null
+
     @Synchronized
-    fun <T> transaccion(hacer: () -> T): T {
+    override fun <T> transaccion(hacer: () -> T): T {
         if (pendientes != null) return hacer()
         pendientes = JSONArray()
         deshacer.clear()
@@ -117,24 +122,26 @@ class Almacen(carpeta: File) {
         pendientes!!.put(JSONObject().put("t", tabla).put("id", id).put("d", d ?: JSONObject.NULL))
     }
 
-    @Synchronized fun listar(tabla: String): List<JSONObject> = tablas[tabla]?.values?.map(::copia).orEmpty()
+    @Synchronized override fun listar(tabla: String): List<JSONObject> = tablas[tabla]?.values?.map(::copia).orEmpty()
 
     /** Sin copiar: para cálculos que solo leen. */
-    @Synchronized fun <T> recorrer(tabla: String, leer: (Sequence<JSONObject>) -> T): T = leer(tablas[tabla]?.values.orEmpty().asSequence())
+    @Synchronized override fun <T> recorrer(tabla: String, leer: (Sequence<JSONObject>) -> T): T = leer(tablas[tabla]?.values.orEmpty().asSequence())
 
-    @Synchronized fun leer(tabla: String, id: String): JSONObject? = tablas[tabla]?.get(id)?.let(::copia)
+    @Synchronized override fun leer(tabla: String, id: String): JSONObject? = tablas[tabla]?.get(id)?.let(::copia)
 
-    fun guardar(tabla: String, ficha: JSONObject): String = transaccion {
+    override fun guardar(tabla: String, ficha: JSONObject): String = transaccion {
         val id = ficha.optString("id").ifEmpty {
-            val n = (tablas["_numeros"]?.get(tabla)?.getInt("n") ?: 0) + 1
-            poner("_numeros", tabla, JSONObject().put("n", n))
-            n.toString()
+            val previo = tablas["_numeros"]?.get(tabla)
+            val n = (previo?.getInt("n") ?: 0) + 1
+            val m = previo?.optString("m")?.ifEmpty { null } ?: if (marcar) List(3) { "abcdefghjkmnpqrstuvwxyz".random() }.joinToString("") else ""
+            poner("_numeros", tabla, JSONObject().put("n", n).put("m", m))
+            if (m.isEmpty()) "$n" else "$m$n"
         }
         poner(tabla, id, copia(ficha).put("id", id))
         id
     }
 
-    fun borrar(tabla: String, id: String): Boolean = transaccion {
+    override fun borrar(tabla: String, id: String): Boolean = transaccion {
         (tablas[tabla]?.containsKey(id) == true).also { if (it) poner(tabla, id, null) }
     }
 
@@ -149,15 +156,18 @@ class Almacen(carpeta: File) {
     @Synchronized
     fun exportar(): ByteArray { compactar(); return if (archivo.exists()) archivo.readBytes() else ByteArray(0) }
 
+    /** [quiero] elige las fichas que son de esta aplicación. Si no hay ninguna, no se toca nada y devuelve false. */
     @Synchronized
-    fun importar(datos: ByteArray) {
+    fun importar(datos: ByteArray, quiero: (tabla: String, id: String) -> Boolean = { _, _ -> true }): Boolean {
         // Se comprueba entero antes de tocar nada.
-        val filas = datos.decodeToString().lineSequence().filter { it.isNotBlank() }.map(::JSONArray).toList()
+        val filas = datos.decodeToString().lineSequence().filter { it.isNotBlank() }.map { l -> JSONArray(JSONArray(l).objetos().filter { quiero(it.getString("t"), it.getString("id")) }) }.filter { it.length() > 0 }.toList()
+        if (filas.isEmpty()) return false
         if (archivo.exists()) archivo.copyTo(File(archivo.parentFile, "datos-anteriores.jsonl"), overwrite = true)
         tablas.clear()
         for (a in filas) for (i in 0 until a.length()) aplicar(a.getJSONObject(i))
         compactar()
         alCambiar.forEach { it() }
+        return true
     }
 
     companion object { fun copia(o: JSONObject) = JSONObject(o.toString()) }

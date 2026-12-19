@@ -87,7 +87,9 @@ fun PantallaDocumentos(v: Vista, nav: Navegacion) {
     var vez by remember { mutableIntStateOf(0) }
     var creando by remember { mutableStateOf<String?>(null) }
     val t = rememberTarea()
+    val ajenos by calcular(emptyList<JSONObject>(), vez) { v.suite.archivosAjenos() }
     ListaArchivos(v.suite.documentos, vez, { f -> nav.abrir(f.name) { Documento(v, nav, f) } }) {
+        if (ajenos.isNotEmpty()) Fila("De las demás aplicaciones", "${ajenos.size} ${if (ajenos.size == 1) "archivo" else "archivos"}") { nav.abrir("De las demás aplicaciones") { Ajenos(v, nav, ajenos) { vez++ } } }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("docx" to "Documento", "xlsx" to "Hoja de cálculo", "pptx" to "Presentación", "txt" to "Texto").forEach { (e, n) -> FilledTonalButton({ creando = e }) { Text(n) } }
             OutlinedButton({ v.importar(v.suite.documentos) { vez++ } }) { Text("Traer archivo") }
@@ -101,6 +103,24 @@ fun PantallaDocumentos(v: Vista, nav: Navegacion) {
         })
     }
 }
+
+/** Facturas, nóminas o adjuntos que están en otras aplicaciones. Aquí se abre una copia. */
+@Composable
+private fun Ajenos(v: Vista, nav: Navegacion, l: List<JSONObject>, alTraer: () -> Unit) {
+    val t = rememberTarea()
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { Column(Modifier.padding(horizontal = 20.dp)) { Nota("Al abrir uno se guarda una copia en Documentos."); Estado(t) } }
+        items(l, key = { it.t("nombre") }) { x -> val r = x.t("nombre")
+            Fila(r.substringAfter('/'), listOfNotNull(app.suite.core.Seccion.deId(r.substringBefore('/'))?.titulo, peso(x.optLong("bytes"))).joinToString(", ")) {
+                t.hacer({ v.suite.archivo(r).let { o -> Archivos.libre(v.suite.documentos, o.name).also { o.copyTo(it) } } }) { f -> alTraer(); nav.abrir(f.name) { Documento(v, nav, f) } }
+            }
+        }
+    }
+}
+
+/** Los archivos que ha creado una aplicación que no es Documentos. */
+@Composable
+fun Creados(v: Vista, nav: Navegacion) = ListaArchivos(v.suite.documentos, 0, { f -> nav.abrir(f.name) { Column { AccionesArchivo(v, nav, f) } } }) {}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -276,7 +296,10 @@ private fun EditorMedio(v: Vista, nav: Navegacion, f: File) {
 
 // ---- Correo
 
-fun escribir(v: Vista, nav: Navegacion, m: JSONObject) = nav.abrir(if (m.has("en_respuesta_a")) "Responder" else "Correo nuevo") { Redactar(v, nav, m) }
+fun escribir(v: Vista, nav: Navegacion, m: JSONObject) {
+    if (v.suite.tiene(app.suite.core.Seccion.CORREO)) nav.abrir(if (m.has("en_respuesta_a")) "Responder" else "Correo nuevo") { if (v.suite.cuentas().isEmpty()) Pagina { Text("Antes de escribir, añade una cuenta de correo.") } else Redactar(v, nav, m) }
+    else irA(v, nav, app.suite.core.Seccion.CORREO, JSONObject().put("redactar", m))
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -366,6 +389,7 @@ private fun Redactar(v: Vista, nav: Navegacion, m: JSONObject) {
     var cuenta by remember { mutableStateOf(cs.find { it.t("id") == m.t("cuenta") || it.t("correo") == m.t("cuenta") } ?: cs.first()) }
     val c = remember { mutableStateMapOf("para" to m.t("para"), "cc" to m.t("cc"), "cco" to "", "asunto" to m.t("asunto"), "texto" to m.t("texto")) }
     val adj = remember { mutableStateListOf<File>() }
+    LaunchedEffect(m) { m.t("adjuntos").split('|').filter(String::isNotBlank).takeIf { it.isNotEmpty() }?.let { l -> t.hacer({ l.map { s.archivo(it.trim()) } }) { adj += it } } }
     fun hecho() = JSONObject().also { o -> c.forEach { (k, x) -> o.put(k, x) } }.put("en_respuesta_a", m.t("en_respuesta_a"))
     Pagina {
         if (cs.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { cs.forEach { x -> FilterChip(cuenta.t("id") == x.t("id"), { cuenta = x }, { Text(x.t("correo")) }) } }

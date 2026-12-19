@@ -11,7 +11,7 @@ import java.time.temporal.ChronoUnit
  * Nóminas del régimen general, con los mismos parámetros de 2026 que mekari-oficina-ia. Es un cálculo
  * orientativo: no contempla pluses de convenio, incapacidad, embargos ni altas o bajas a mitad de mes.
  */
-class Laboral(private val a: Almacen) {
+class Laboral(private val a: Datos) {
     class Parte(val concepto: String, val base: Dec, val tipo: Dec, val cuota: Dec)
     class Nomina(
         val empleado: JSONObject, val periodo: String, val devengos: List<Pair<String, Dec>>, val trabajador: List<Parte>, val empresa: List<Parte>,

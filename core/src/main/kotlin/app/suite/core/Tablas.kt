@@ -174,7 +174,7 @@ object Tablas {
         Campo("prioridad", "Prioridad", Tipo.OPCION, opciones = listOf("Alta", "Normal", "Baja")), Campo("hecha", "Hecha", Tipo.SI_NO), nota,
     ), resumen = { listOf(Formato.dia(it.texto("fecha")), it.texto("hora"), if (it.optBoolean("hecha")) "hecha" else "").filter(String::isNotEmpty).joinToString(", ") }) { it.texto("tarea") }
 
-    val rutinas = Tabla("rutinas", Seccion.CONTACTOS, "rutina", "rutinas", listOf(
+    val rutinas = Tabla("rutinas", Seccion.ASISTENTE, "rutina", "rutinas", listOf(
         Campo("nombre", "Nombre", obligatorio = true), Campo("peticion", "Qué tiene que hacer el asistente", Tipo.LARGO, true),
         Campo("hora", "Hora", Tipo.HORA, true), Campo("dias", "Días", Tipo.OPCION, opciones = listOf("Todos", "Laborables", "Lunes")), Campo("parada", "En pausa", Tipo.SI_NO),
     ), resumen = { "${it.optString("dias", "Todos")}, ${it.texto("hora")}" + if (it.optBoolean("parada")) ", en pausa" else "" }) { it.texto("nombre") }
@@ -239,4 +239,10 @@ object Tablas {
 
     val todas = listOf(contactos, citas, tareas, rutinas, proveedores, precios, compras, articulos, movimientos, clientes, ventas, empleados, marcadores)
     fun de(id: String) = todas.first { it.id == id }
+
+    private val duenas = todas.associate { it.id to it.seccion } + mapOf("nominas" to Seccion.NOMINAS, "cuentas" to Seccion.CORREO,
+        "memoria" to Seccion.ASISTENTE, "informes" to Seccion.ASISTENTE, "agentes" to Seccion.ASISTENTE, "catalogo" to Seccion.ASISTENTE)
+
+    /** La sección que guarda una tabla; null si cada aplicación tiene la suya, como los ajustes. */
+    fun duena(tabla: String): Seccion? = duenas[tabla]
 }

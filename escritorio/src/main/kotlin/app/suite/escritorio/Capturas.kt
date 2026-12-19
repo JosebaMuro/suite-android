@@ -50,7 +50,7 @@ fun capturas(destino: File) {
         } finally { e.close() }
     }
     foto("movil-inicio", Ruta.Inicio, 820, 1700); foto("movil-asistente", Ruta.Charla, 820, 1700); foto("pc-inicio", Ruta.Inicio, 1280, 860)
-    Seccion.entries.forEach { foto("pc-${it.id}", Ruta.De(it), 1280, 860) }
+    Seccion.deOficina.forEach { foto("pc-${it.id}", Ruta.De(it), 1280, 860) }
     foto("movil-facturacion", Ruta.De(Seccion.FACTURACION), 820, 1700); foto("pc-ajustes", Ruta.Ajustes, 1280, 860); foto("pc-chequeo", Ruta.Chequeo, 1280, 860)
     dir.deleteRecursively()
 }

@@ -88,12 +88,13 @@ fun App(v: Vista, inicio: Ruta = Ruta.Inicio, chequear: Boolean = true) {
         val charla = remember { Charla(v.suite) }
         var arrancando by remember { mutableStateOf(chequear && v.autochequeo.ultimo.isEmpty()) }
         v.Atras(nav.pila.size > 1) { nav.atras() }
+        Pedidos(v, nav)
         Scaffold { borde ->
             BoxWithConstraints(Modifier.padding(borde).fillMaxSize().imePadding()) {
                 if (arrancando) { Chequeo(v, true) { arrancando = false }; return@BoxWithConstraints }
-                val ancho = maxWidth >= 900.dp
+                val ancho = maxWidth >= 900.dp && !v.suite.ecosistema
                 Row {
-                    if (ancho) Lateral(v, nav)
+                    if (ancho && !v.suite.ecosistema) Lateral(v, nav)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         val r = nav.pila.last()
                         if (nav.pila.size > 1) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +103,7 @@ fun App(v: Vista, inicio: Ruta = Ruta.Inicio, chequear: Boolean = true) {
                                 Modifier.weight(1f).padding(start = if (ancho && nav.pila.size == 2) 20.dp else 4.dp), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         when (r) {
-                            Ruta.Inicio -> Inicio(v, nav, charla, !ancho)
+                            Ruta.Inicio -> sola(v.suite)?.let { x -> Sola(v, nav, x) } ?: Inicio(v, nav, charla, !ancho)
                             Ruta.Charla -> PantallaCharla(v, nav, charla)
                             Ruta.Ajustes -> Ajustes(v, nav)
                             Ruta.Chequeo -> Chequeo(v, false) { nav.atras() }
@@ -114,6 +115,45 @@ fun App(v: Vista, inicio: Ruta = Ruta.Inicio, chequear: Boolean = true) {
             }
         }
         Pendientes(v.suite)
+    }
+}
+
+/** La sección de una aplicación que no es Agente, o null si esto es Agente o la suite completa. */
+private fun sola(s: Suite): Seccion? = s.secciones.singleOrNull()?.takeIf { it != Seccion.ASISTENTE }
+
+/** Una aplicación con una sola sección: su pantalla, y los ajustes arriba. */
+@Composable
+private fun Sola(v: Vista, nav: Navegacion, x: Seccion) = Column(Modifier.fillMaxSize()) {
+    val e = estados(v.suite)
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Avatar(v, x.id, e[x] ?: EstadoAvatar.REPOSO, 40.dp)
+        Text(x.titulo, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        TextButton({ nav.abrir(Ruta.Ajustes) }) { Text("Ajustes") }
+    }
+    ContenidoSeccion(v, nav, x)
+}
+
+/** Abre una sección aquí o, si es de otra aplicación, en la suya. */
+fun irA(v: Vista, nav: Navegacion, s: Seccion, que: org.json.JSONObject = org.json.JSONObject()) {
+    if (v.suite.tiene(s)) nav.abrir(Ruta.De(s)) else kotlin.concurrent.thread { runCatching { v.suite.vecinos.mostrar(s, que) } }
+}
+
+/** Lo que otra aplicación pide enseñar: un correo a medio escribir o una página. */
+@Composable
+private fun Pedidos(v: Vista, nav: Navegacion) {
+    val s = v.suite
+    var n by remember { mutableIntStateOf(0) }
+    val ambito = rememberCoroutineScope()
+    DisposableEffect(s) {
+        val f: () -> Unit = { ambito.launch(Dispatchers.Main) { n++ } }
+        s.alPedir += f
+        onDispose { s.alPedir -= f }
+    }
+    LaunchedEffect(n) {
+        val p = s.pedido ?: return@LaunchedEffect
+        s.pedido = null
+        p.optJSONObject("redactar")?.let { nav.raiz(Ruta.Inicio); escribir(v, nav, it) }
+        p.t("url").takeIf { it.isNotEmpty() }?.let { u -> nav.raiz(Ruta.Inicio); nav.abrir("Página") { PantallaNavegador(v, nav, u) } }
     }
 }
 
@@ -133,7 +173,7 @@ private fun Lateral(v: Vista, nav: Navegacion) {
             }
             item { Opcion("Inicio", null, Ruta.Inicio) }
             item { Opcion("Asistente", "asistente", Ruta.Charla) }
-            items(Seccion.entries) { s -> Opcion(s.titulo, s.id, Ruta.De(s), e[s] ?: EstadoAvatar.REPOSO) }
+            items(Seccion.deOficina) { s -> Opcion(s.titulo, s.id, Ruta.De(s), e[s] ?: EstadoAvatar.REPOSO) }
             item { Opcion("Ajustes", null, Ruta.Ajustes) }
         }
     }
@@ -141,15 +181,18 @@ private fun Lateral(v: Vista, nav: Navegacion) {
 
 // ---- Inicio
 
+private const val DESCARGAS = "https://github.com/JosebaMuro/suite-android/releases/latest"
+
 private class Hoy(val citas: List<String>, val tareas: List<String>, val cumples: List<String>, val avisos: List<Pair<String, Seccion>>)
 
 private fun hoy(s: Suite): Hoy {
-    val d = s.secretaria.dia(LocalDate.now())
+    // Cada dato puede venir de otra aplicación: si una no está o no contesta, se enseña lo demás.
+    val d = runCatching { s.secretaria.dia(LocalDate.now()) }.getOrElse { org.json.JSONObject().put("citas", org.json.JSONArray()).put("tareas", org.json.JSONArray()).put("cumpleanos", org.json.JSONArray()) }
     val av = ArrayList<Pair<String, Seccion>>()
-    val pend = s.almacen.listar("ventas").map(s.gestion::pendiente).filter { it.signum() != 0 }
+    val pend = runCatching { s.almacen.listar("ventas").map(s.gestion::pendiente).filter { it.signum() != 0 } }.getOrDefault(emptyList())
     if (pend.isNotEmpty()) av += "${pend.size} ${if (pend.size == 1) "factura" else "facturas"} sin cobrar, ${Formato.euros(pend.fold(BigDecimal.ZERO, BigDecimal::add))}" to Seccion.FACTURACION
-    s.gestion.bajoMinimos().size.let { if (it > 0) av += "$it ${if (it == 1) "artículo" else "artículos"} por debajo del mínimo" to Seccion.INVENTARIO }
-    if (s.empresa.t("nombre").isNotEmpty()) s.fiscal.calendario(s.territorio, LocalDate.now(), 20).firstOrNull()?.let { av += "Modelo ${it.t("modelo")} antes del ${Formato.dia(it.t("fecha"))}" to Seccion.FISCAL }
+    runCatching { s.gestion.bajoMinimos().size }.getOrDefault(0).let { if (it > 0) av += "$it ${if (it == 1) "artículo" else "artículos"} por debajo del mínimo" to Seccion.INVENTARIO }
+    if (s.empresa.t("nombre").isNotEmpty() && s.alcanza(Seccion.FISCAL)) s.fiscal.calendario(s.territorio, LocalDate.now(), 20).firstOrNull()?.let { av += "Modelo ${it.t("modelo")} antes del ${Formato.dia(it.t("fecha"))}" to Seccion.FISCAL }
     return Hoy(d.getJSONArray("citas").objetos().map { "${it.t("hora")} ${it.t("asunto")}".trim() }, d.getJSONArray("tareas").objetos().map { it.t("tarea") }, (0 until d.getJSONArray("cumpleanos").length()).map { d.getJSONArray("cumpleanos").getString(it) }, av)
 }
 
@@ -158,6 +201,7 @@ private fun Inicio(v: Vista, nav: Navegacion, charla: Charla, rejilla: Boolean) 
     val s = v.suite
     val n = cambios(s)
     val h by calcular<Hoy?>(null, n) { hoy(s) }
+    val hay = remember(n) { Seccion.deOficina.filter(s::alcanza) }
     val e = estados(s)
     var pregunta by remember { mutableStateOf("") }
     fun preguntar(t: String) { charla.globos += Charla.Globo(true, t); nav.abrir(Ruta.Charla) }
@@ -175,17 +219,24 @@ private fun Inicio(v: Vista, nav: Navegacion, charla: Charla, rejilla: Boolean) 
                     } })
                 h?.let { x ->
                     if (x.citas.isEmpty() && x.tareas.isEmpty() && x.cumples.isEmpty() && x.avisos.isEmpty()) Nota("No tienes nada pendiente para hoy.")
-                    if (x.citas.isNotEmpty()) Grupo("Citas", x.citas) { nav.abrir(Ruta.De(Seccion.CONTACTOS)) }
-                    if (x.tareas.isNotEmpty()) Grupo("Tareas", x.tareas) { nav.abrir(Ruta.De(Seccion.CONTACTOS)) }
-                    if (x.cumples.isNotEmpty()) Grupo("Cumpleaños", x.cumples) { nav.abrir(Ruta.De(Seccion.CONTACTOS)) }
-                    x.avisos.forEach { (t, sec) -> Text(t, Modifier.fillMaxWidth().clickable { nav.abrir(Ruta.De(sec)) }.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.primary) }
+                    if (x.citas.isNotEmpty()) Grupo("Citas", x.citas) { irA(v, nav, Seccion.CONTACTOS) }
+                    if (x.tareas.isNotEmpty()) Grupo("Tareas", x.tareas) { irA(v, nav, Seccion.CONTACTOS) }
+                    if (x.cumples.isNotEmpty()) Grupo("Cumpleaños", x.cumples) { irA(v, nav, Seccion.CONTACTOS) }
+                    x.avisos.forEach { (t, sec) -> Text(t, Modifier.fillMaxWidth().clickable { irA(v, nav, sec) }.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.primary) }
                 }
             }
         }
-        if (rejilla) items(Seccion.entries, key = { it.id }) { x ->
-            Column(Modifier.clickable { nav.abrir(Ruta.De(x)) }, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (rejilla) items(hay, key = { it.id }) { x ->
+            Column(Modifier.clickable { irA(v, nav, x) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Avatar(v, x.id, e[x] ?: EstadoAvatar.REPOSO, 92.dp)
                 Text(x.titulo, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            }
+        }
+        if (s.ecosistema && hay.size < Seccion.deOficina.size) item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                if (hay.isEmpty()) Text("Instala las aplicaciones que necesites. El asistente trabaja con las que haya.", style = MaterialTheme.typography.bodyLarge)
+                Nota("Sin instalar: ${Seccion.deOficina.filter { it !in hay }.joinToString { it.titulo }}.")
+                TextButton({ s.plataforma.abrirWeb(DESCARGAS) }) { Text("Ver las descargas") }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {

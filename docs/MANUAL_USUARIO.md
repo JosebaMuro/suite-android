@@ -1,8 +1,11 @@
 # Suite: manual de usuario
 
-Versión 1.0.0, para Android, Windows y Linux.
+Versión 2.0.0, para Android, Windows y Linux.
 
-La Suite reúne en una sola aplicación la agenda, el teléfono, el correo, los documentos, la gestión de un negocio pequeño, un navegador y un editor multimedia. Encima de todo hay un **asistente de IA** que trabaja con tus datos y hace de secretaría, y una puerta para que entre **tu propio agente de IA**.
+La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia. Un **asistente de IA** las usa por ti para adelantar trabajo: busca un contacto, le prepara la factura y se la manda por correo cuando tú la aceptas. También puedes conectar **tu propio agente de IA**.
+
+- En **Android** cada pieza es una aplicación aparte. Instalas solo las que te interesen.
+- En **Windows y Linux** es un solo programa con todas dentro.
 
 ## Contenido
 
@@ -33,23 +36,50 @@ Descarga los archivos desde la página de [versiones](https://github.com/JosebaM
 
 Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro del móvil, además, al menos 5 GB de memoria y 4 GB libres.
 
-1. Descarga en el móvil `Suite-1.0.0-android-arm64.apk` y ábrelo.
+| Aplicación | Para qué | Trabaja mejor con |
+| --- | --- | --- |
+| **Agente** | El asistente, su memoria y sus rutinas, y la conexión con agentes de fuera | Todas |
+| **Contactos** | Contactos, citas y tareas | Facturación, Correo |
+| **Teléfono** | Marcador, llamadas recientes y tonos | Contactos |
+| **Correo** | Varias cuentas de correo | Contactos, Facturación |
+| **Documentos** | Word, Excel, PowerPoint y PDF | Todas: enseña lo que crean |
+| **Facturación** | Clientes, presupuestos, albaranes y facturas | Contactos, Inventario, Correo |
+| **Inventario** | Artículos y existencias | Facturación, Proveedores |
+| **Proveedores** | Compras, gastos y precios | Inventario, Fiscal |
+| **Fiscal** | Borradores de impuestos y plazos | Facturación, Proveedores, Nóminas |
+| **Nóminas** | Empleados, recibos y remesa para el banco | Fiscal |
+| **Navegador** | Navegar con el motor de Firefox | |
+| **Multimedia** | Retocar fotos, audio y vídeo | |
+
+1. Descarga en el móvil los archivos `Suite-2.0.0-android-….apk` que quieras y ábrelos uno a uno.
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
-3. Abre **Suite**.
+3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
+
+![Cuatro de las aplicaciones](img/movil-apps.png)
+
+Cada aplicación funciona por su cuenta. Si además instalas **Agente**, la IA trabaja con las que haya. Puedes añadir o quitar piezas cuando quieras: Agente se entera solo.
+
+**Para hacer facturas y mandarlas hablando** hacen falta cuatro: Agente, Contactos, Facturación y Correo.
+
+> **Descárgalas todas de la misma versión de esta página.** Las aplicaciones solo se hablan si llevan la misma firma, para que ninguna ajena pueda leer tus datos.
+
+### Si vienes de la versión 1
+
+La 1.0.0 era una sola aplicación, y las nuevas no la sustituyen. Haz en ella una copia de seguridad, instala las nuevas y recupera la copia desde **Agente**: reparte los datos entre las aplicaciones que tengas. Comprueba que está todo y desinstala la antigua.
 
 ### Windows
 
 Windows 10 u 11 de 64 bits. No hace falta instalar Java.
 
-- **Con instalador:** abre `Suite-1.0.0-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
-- **Sin instalar:** descomprime `Suite-1.0.0-windows-x64-portable.zip` y abre `Suite.exe`.
+- **Con instalador:** abre `Suite-2.0.0-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Sin instalar:** descomprime `Suite-2.0.0-windows-x64-portable.zip` y abre `Suite.exe`.
 
 ### Linux
 
 Distribuciones de 64 bits con entorno gráfico.
 
-- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-1.0.0-linux-x64.deb`
-- **Otras:** descomprime `Suite-1.0.0-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
+- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.0-linux-x64.deb`
+- **Otras:** descomprime `Suite-2.0.0-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
 
 Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget install ffmpeg` en Windows o `sudo apt install ffmpeg` en Linux.
 
@@ -61,25 +91,26 @@ Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget instal
 
 ![Inicio en el móvil](img/movil-inicio.png) ![Inicio en el ordenador](img/pc-inicio.png)
 
-Al abrir la Suite verás el **autochequeo**, que comprueba en un momento que todo está en orden. Si no hay fallos, continúa solo. Si algo falla, te dice qué es y puedes copiar el informe.
+Al abrir la Suite en el ordenador, o **Agente** en el móvil, verás el **autochequeo**, que comprueba en un momento que todo está en orden. Si no hay fallos, continúa solo. Si algo falla, te dice qué es y puedes copiar el informe.
 
 | Comprobación | Qué mira |
 | --- | --- |
 | Archivos de la app | Que no falte nada de la instalación |
 | Almacenamiento | Que se pueda guardar y quede espacio |
 | Base de datos | Que los datos estén íntegros y nadie haya cambiado un documento ya emitido |
+| Aplicaciones (Android) | Que las que tienes instaladas contestan, son de la misma versión y tienen sus permisos |
 | Servidor para agentes | Que responde y que rechaza claves falsas |
 | Móvil o Equipo | Memoria, temperatura y batería en el móvil; núcleos y ffmpeg en el ordenador |
 | Arranque anterior (Android) | Si el modelo de IA falló la última vez, ajusta su configuración |
 | Modelo local (Android) | Que el modelo descargado esté completo |
 
-Después llegas al **inicio**. Arriba está el día de hoy, con tus citas, tareas, cumpleaños y avisos: facturas sin cobrar, artículos por reponer y plazos de impuestos. Debajo, las secciones. En un ordenador o una tableta ancha, las secciones van en una columna a la izquierda.
+Después llegas al **inicio**. Arriba está el día de hoy, con tus citas, tareas, cumpleaños y avisos: facturas sin cobrar, artículos por reponer y plazos de impuestos. Debajo, las secciones. En el móvil son las aplicaciones que tienes instaladas, y al tocar una se abre. En un ordenador o una tableta ancha, las secciones van en una columna a la izquierda.
 
 Cada sección tiene su **avatar**, que te cuenta lo que pasa: parpadea en reposo, mira hacia arriba mientras la IA consulta algo, se concentra mientras crea o cambia algo y celebra cuando termina. Si has desactivado las animaciones de Android, se queda quieto.
 
 Conviene empezar por dos cosas en **Ajustes**:
 
-1. **Tu empresa:** nombre, NIF, dirección, IBAN y Hacienda (territorio común o Bizkaia). Salen en facturas, nóminas e impuestos.
+1. **Tu empresa:** nombre, NIF, dirección, IBAN y Hacienda (territorio común o Bizkaia). Salen en facturas, nóminas e impuestos. En el móvil se escriben una vez y los comparten todas.
 2. **Asistente:** qué modelo de IA va a usar. Se explica a continuación.
 
 ## 3. El asistente
@@ -89,17 +120,32 @@ Conviene empezar por dos cosas en **Ajustes**:
 Escríbele en el inicio o en **Asistente**, o pulsa **Dictar** en el móvil. Algunos ejemplos:
 
 - «¿Qué tengo hoy?»
+- «Hazle a Ana una factura de dos rejas y mándasela por correo»
 - «Búscame un hueco de una hora el martes y pon una cita con Marta»
 - «¿Qué facturas están sin cobrar?»
 - «Prepara un borrador a Ane diciéndole que la obra termina el viernes»
 - «¿Qué proveedor tiene más barata la chapa galvanizada?»
 - «Recuerda que a Marta se la llama por la tarde»
 
+### Un encargo completo: la factura de Ana
+
+![La factura, antes de mandarla](img/movil-factura.png)
+
+Cuando pides «hazle a Ana una factura de dos rejas y mándasela», el asistente:
+
+1. Busca a Ana entre tus clientes. Si no está, la crea con su teléfono, correo y dirección de **Contactos**.
+2. Busca el precio de la reja en **Inventario**, si no se lo has dicho.
+3. Prepara la factura en borrador, con su PDF.
+4. Te enseña en una sola pantalla la factura y el correo enteros. Si algo no está bien, pulsa **Rechazar** y dile qué cambiar.
+5. Al aceptar, la emite, la manda y descuenta las existencias.
+
+Las cantidades y los precios salen de tus palabras y del inventario, no de lo que suponga el modelo. Si hay dos Anas, o falta un precio o un correo, te lo pregunta en lugar de elegir. Si el correo no sale, la factura queda emitida y al reintentarlo no se repite.
+
 ### Lo que te pregunta antes
 
 ![Una confirmación](img/movil-confirmar.png)
 
-Puede consultar, crear y cambiar cosas por su cuenta. Pero antes de **llamar, enviar, emitir, procesar nóminas o borrar** te enseña exactamente lo que va a hacer y espera a que pulses **Aceptar**. Si no contestas en dos minutos, no lo hace.
+Puede consultar, crear y cambiar cosas por su cuenta. Pero antes de **llamar, enviar, emitir, procesar nóminas o borrar** te enseña exactamente lo que va a hacer y espera a que pulses **Aceptar**. Si no contestas en dos minutos, no lo hace. En el móvil, si Agente no está a la vista, te llega un aviso.
 
 ### Elegir el modelo
 
@@ -113,7 +159,7 @@ En **Ajustes → Asistente**:
 | **FreeLLMAPI** | En internet, con los planes gratuitos de varios proveedores | No |
 | **Ollama u otro servidor tuyo** | En tu ordenador | Sí, si marcas «El modelo funciona en mis equipos» |
 
-**Dentro del móvil.** Pulsa **Descargar** en el modelo recomendado: Gemma 4 E2B (2,5 GB) o E4B (3,5 GB, para móviles con mucha memoria). La descarga solo avanza con Wi-Fi y continúa aunque cierres la app. También puedes importar un archivo `.litertlm`. Al terminar, pulsa **Medir la velocidad**: prueba la GPU y la CPU y se queda con la más rápida. Son modelos pequeños: van bien para consultas sencillas, pero se equivocan más que los grandes en encargos con varios pasos.
+**Dentro del móvil.** Pulsa **Descargar** en el modelo recomendado: Gemma 4 E2B (2,5 GB) o E4B (3,5 GB, para móviles con mucha memoria). La descarga solo avanza con Wi-Fi y continúa aunque cierres la aplicación. También puedes importar un archivo `.litertlm`. Al terminar, pulsa **Medir la velocidad**: prueba la GPU y la CPU y se queda con la más rápida. Son modelos pequeños: van bien para consultas sencillas, pero se equivocan más que los grandes en encargos con varios pasos. En las pruebas, Gemma 4 E2B hizo y mandó bien 4 de 5 facturas pedidas de formas distintas; en la otra preguntó un precio que ya tenía. Nunca mandó nada sin enseñártelo antes.
 
 **FreeLLMAPI.** Necesitas la aplicación [FreeLLMAPI para Android](https://github.com/JosebaMuro/Freellmapi-apk) o el programa en tu ordenador, en marcha y con alguna clave de proveedor. Copia su clave unificada en **Clave** y pulsa **Probar y ver modelos**. No hay que cambiar la dirección si está en el mismo equipo. Para usar desde el móvil el que tienes en el ordenador, escribe `http://IP-DEL-ORDENADOR:3001/v1`.
 
@@ -129,7 +175,7 @@ Le puedes decir «recuerda que…» o escribir notas tú en **Asistente → Memo
 
 Encargos que hace solo a una hora. Para empezar, pulsa **Asistente → Rutinas → Crear un resumen cada mañana**. Cuando termina, te avisa y guarda el resultado en la misma pantalla.
 
-Como nadie lo está mirando, en una rutina solo puede leer y preparar: un borrador de correo sí, enviarlo no. Las rutinas se hacen con la Suite abierta. En Android funcionan también en segundo plano si enciendes el servidor de agentes.
+Como nadie lo está mirando, en una rutina solo puede leer y preparar: un borrador de correo sí, enviarlo no. Las rutinas se hacen con la Suite abierta o, en el móvil, con Agente abierto. En Android funcionan también en segundo plano si enciendes el servidor de agentes.
 
 ### Voz
 
@@ -183,13 +229,15 @@ Un gestor de correo con varias cuentas y una bandeja que las junta todas.
 
 ### Usarlo
 
-Puedes leer, responder, responder a todos, reenviar, adjuntar, destacar, mover entre carpetas, buscar en el servidor, guardar borradores y borrar, que lleva a la papelera. Los adjuntos se guardan en **Documentos**.
+Puedes leer, responder, responder a todos, reenviar, adjuntar, destacar, mover entre carpetas, buscar en el servidor, guardar borradores y borrar, que lleva a la papelera. Los adjuntos que guardes se ven después en **Documentos**.
+
+En Android puedes elegir **Correo** para abrir los enlaces de direcciones de correo.
 
 Los mensajes se enseñan como texto, sin imágenes ni formato. Así se leen rápido y los remitentes no pueden saber cuándo los abres. La Suite no avisa de correos nuevos: pulsa **Actualizar**, o pide una rutina que los resuma. La conexión va siempre cifrada; si un servidor no lo admite, no se conecta.
 
 ## 7. Documentos
 
-Guarda y edita archivos en la carpeta Documentos de la Suite.
+Guarda y edita archivos en la carpeta Documentos de la Suite. En Android, **De las demás aplicaciones** reúne las facturas, nóminas y adjuntos que han creado las otras; al abrir uno se guarda aquí una copia.
 
 | Tipo | Qué puedes hacer |
 | --- | --- |
@@ -230,11 +278,14 @@ Abre un artículo para ver cuánto hay y anotar una **Entrada** o una **Salida**
 
 ### De un presupuesto a un cobro
 
-1. Añade el **cliente**.
+1. Añade el **cliente**, o pulsa **Traer de Contactos** para no volver a escribir sus datos.
 2. Crea un **documento de venta**: presupuesto, albarán o factura. Añade líneas libres o del inventario.
 3. Pulsa **Emitir**. Recibe su número (`P-2026-0001`) y ya no se puede cambiar.
 4. Pulsa **Pasar a albarán** o **Pasar a factura** cuando toque. Se crea un borrador con las mismas líneas.
-5. Cuando te paguen, pulsa **Cobrar**. Para anotar un cobro parcial, pídeselo al asistente.
+5. Pulsa **Mandar por correo** para enviarlo en PDF. Si es un borrador, antes lo emite.
+6. Cuando te paguen, pulsa **Cobrar**. Para anotar un cobro parcial, pídeselo al asistente.
+
+Si en el móvil no tienes Inventario, escribe las líneas a mano. Si lo tienes pero en ese momento no contesta, las existencias se descuentan en cuanto vuelva, una sola vez.
 
 **Sin cobrar** reúne lo pendiente. Para anular una factura emitida, pulsa **Rectificar**: crea otra en negativo, con su propia numeración. Cada documento emitido queda enlazado con el anterior, y el autochequeo avisa si alguien ha modificado alguno.
 
@@ -242,7 +293,7 @@ Abre un artículo para ver cuánto hay y anotar una **Entrada** o una **Salida**
 
 ![Fiscal](img/pc-fiscal.png)
 
-Elige modelo, año y trimestre y verás el borrador, calculado con tus facturas, compras y nóminas.
+Elige modelo, año y trimestre y verás el borrador, calculado con tus facturas, compras y nóminas. En el móvil, esos datos vienen de Facturación, Proveedores y Nóminas: si falta alguna, el borrador avisa en rojo de que está **incompleto**.
 
 | Modelo | Qué es | Territorio |
 | --- | --- | --- |
@@ -260,13 +311,13 @@ Son **borradores para revisar**, no declaraciones: no presentan nada. No incluye
 ## 12. Nóminas
 
 1. Añade a cada **empleado**: salario bruto anual, pagas, contrato, retención de IRPF, IBAN y fecha de alta. Al abrir su ficha verás la nómina del mes.
-2. En **Nóminas**, elige el mes y pulsa **Procesar nóminas**. En Documentos tendrás un recibo en PDF por persona y, si están todos los IBAN, una **remesa SEPA** en XML para pagarlas de una vez desde la banca online.
+2. En **Nóminas**, elige el mes y pulsa **Procesar nóminas**. Tendrás un recibo en PDF por persona y, si están todos los IBAN, una **remesa SEPA** en XML para pagarlas de una vez desde la banca online.
 
 El cálculo usa los tipos de cotización de 2026 del régimen general. Es **orientativo**: no contempla pluses de convenio, horas complementarias, bajas médicas, embargos, altas o bajas a mitad de mes ni la base mínima de cada grupo. La Suite tampoco comunica nada a la Seguridad Social. Revísalo con tu asesoría antes de pagar.
 
 ## 13. Navegador
 
-En **Android** lleva dentro el motor de Firefox, con su protección estricta contra el rastreo. Tiene pestañas, marcadores y un **modo lectura** que deja solo el texto. Si una web no funciona por la protección, ábrela en otro navegador.
+En **Android** lleva dentro el motor de Firefox, con su protección estricta contra el rastreo. Tiene pestañas, marcadores y un **modo lectura** que deja solo el texto. Si una web no funciona por la protección, ábrela en otro navegador. Puedes elegirlo en los ajustes de Android como navegador para abrir enlaces.
 
 En **Windows y Linux** enseña las páginas en modo lectura y, con un botón, las abre en tu navegador habitual.
 
@@ -286,6 +337,8 @@ En Android, las fotos de más de 16 megapíxeles se abren reducidas para que que
 ![Agentes externos](img/movil-agentes.png)
 
 Cualquier agente compatible con **MCP** puede usar la Suite con los permisos que tú le des. También hay una API REST para programas propios.
+
+En Android se hace desde la aplicación **Agente**, que da acceso a todas las demás: no hay que conectar cada una.
 
 1. Ve a **Ajustes → Agentes externos** y enciende el **Servidor**.
 2. Si el agente está en otro equipo, activa **Admitir otros equipos de la red**. Hazlo solo en una red de confianza, porque la conexión no va cifrada; fuera de casa, usa una VPN como WireGuard o Tailscale.
@@ -307,11 +360,14 @@ En **Ajustes → Copias de seguridad**, escribe una contraseña de al menos 8 ca
 
 Lleva citas, tareas, rutinas, clientes, proveedores, inventario, ventas, compras, empleados, nóminas, marcadores, memoria, agentes y ajustes. **No lleva** los archivos de Documentos y Multimedia, las contraseñas de correo, la clave del modelo, el modelo descargado ni, en Android, los contactos.
 
+En Android, la copia que haces desde **Agente** lleva los datos de todas las aplicaciones instaladas. Si alguna no contesta, no se hace a medias: te dice cuál. Cada aplicación puede hacer también la suya. Al recuperar una copia desde Agente, cada dato vuelve a su aplicación; si falta alguna, te dice cuál instalar.
+
 La misma copia sirve para pasar los datos del móvil al ordenador y al revés. No hay sincronización automática entre equipos. Al recuperarla se sustituyen los datos actuales, que se guardan por si acaso en `datos-anteriores.jsonl`.
 
 ## 17. Privacidad
 
 - Tus datos están en tu equipo. La Suite no tiene servidores propios, publicidad ni estadísticas de uso.
+- En Android, cada aplicación guarda sus datos por separado y solo contesta a las que llevan su misma firma. Facturación, Inventario, Proveedores, Fiscal, Nóminas y Documentos no pueden conectarse a internet.
 - Solo se conecta a lo que tú le pides: tu correo, las webs que abres, el modelo que elijas y Hugging Face para descargar el modelo local.
 - Las contraseñas se guardan cifradas. En Android, con el almacén seguro del sistema. En el ordenador, con una clave que solo puede leer tu usuario.
 - En el ordenador la base de datos no va cifrada: protege el disco con BitLocker o LUKS si guardas datos de otras personas.
@@ -324,12 +380,15 @@ La misma copia sirve para pasar los datos del móvil al ordenador y al revés. N
 | «Primero descarga un modelo» | Ve a **Ajustes → Asistente** y descarga uno, o elige FreeLLMAPI u Ollama |
 | La descarga del modelo no avanza | Solo usa Wi-Fi. Comprueba la conexión y que haya espacio |
 | El asistente dice que no puede ver mis contactos o facturas | Estás usando un modelo de internet. Usa el del móvil u Ollama |
+| «Para esto hace falta instalar la aplicación…» | Descárgala de la misma página. No hay que configurar nada más |
+| «…no reconoce esta aplicación» | Son de descargas distintas, con otra firma. Instala las dos de la misma versión |
+| «…no contesta» | Ábrela una vez. Si el móvil cierra aplicaciones para ahorrar batería, quítale esa restricción |
 | El asistente se equivoca con encargos largos | Divídelos en pasos, o usa un modelo más grande por Ollama |
 | La IA del móvil va muy lenta | Pulsa **Medir la velocidad**, cierra otras apps y prueba el modelo E2B |
 | «Usuario o contraseña incorrectos» en el correo | Crea una contraseña de aplicación en la web de tu cuenta |
 | Un agente no conecta | Comprueba que el servidor está encendido, que has activado «otros equipos de la red» y que los dos están en la misma red |
 | «El puerto 8765 está ocupado» | Cierra el otro programa que lo usa, por ejemplo Mekari, o apaga el servidor y cambia el puerto en **Agentes externos** |
 | «La Suite ya está abierta» | Solo puede haber una en el ordenador. Búscala en la barra de tareas |
-| No llegan los avisos en Android | Da permiso de notificaciones y quita a la Suite de las apps con batería restringida |
+| No llegan los avisos en Android | Da permiso de notificaciones y quita a Contactos y Agente de las aplicaciones con batería restringida |
 | La app no arranca bien | Abre **Autochequeo**, pulsa **Copiar el informe** y [cuéntalo en GitHub](https://github.com/JosebaMuro/suite-android/issues) |
 | Android no deja instalar una versión nueva encima | Las dos no están firmadas con la misma clave. Haz una copia de seguridad, desinstala la antigua e instala la nueva |

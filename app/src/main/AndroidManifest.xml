@@ -1,46 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
-    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
-    <uses-feature android:name="android.hardware.wifi" android:required="false" />
-
+    <!-- Sin permisos: cada aplicación pide los suyos en su propio manifiesto. -->
     <queries>
+        <package android:name="app.suite.asistente" />
+        <package android:name="app.suite.contactos" />
+        <package android:name="app.suite.telefono" />
+        <package android:name="app.suite.correo" />
+        <package android:name="app.suite.documentos" />
+        <package android:name="app.suite.facturacion" />
+        <package android:name="app.suite.proveedores" />
+        <package android:name="app.suite.inventario" />
+        <package android:name="app.suite.fiscal" />
+        <package android:name="app.suite.nominas" />
+        <package android:name="app.suite.navegador" />
+        <package android:name="app.suite.multimedia" />
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
-    <!-- Sin cifrar solo se habla con el modelo de tu red y con el propio móvil; el correo exige TLS siempre. -->
     <application
-        android:name=".SuiteApp"
+        android:name="app.suite.SuiteApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/Tema"
-        android:usesCleartextTraffic="true">
-
-        <!-- GPU (OpenCL del fabricante) y NPU de Qualcomm: si no están, se usa la CPU -->
-        <uses-native-library android:name="libOpenCL.so" android:required="false" />
-        <uses-native-library android:name="libOpenCL-car.so" android:required="false" />
-        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false" />
-        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
+        android:usesCleartextTraffic="${claro}">
 
         <activity
-            android:name=".MainActivity"
+            android:name="app.suite.MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:launchMode="singleTask"
@@ -51,18 +41,11 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".ServicioAgentes"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Servidor local para que el agente de IA de la persona use la suite" />
-        </service>
-
-        <receiver android:name=".Avisos" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
-        </receiver>
+        <!-- Por aquí se hablan las aplicaciones. El propio código comprueba que quien llama lleva la misma firma. -->
+        <provider
+            android:name="app.suite.ProveedorPuente"
+            android:authorities="${applicationId}.puente"
+            android:exported="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

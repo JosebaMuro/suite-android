@@ -64,7 +64,9 @@ fun ContenidoSeccion(v: Vista, nav: Navegacion, x: Seccion) {
     when (x) {
         Seccion.CONTACTOS -> Agenda(v, nav)
         Seccion.TELEFONO -> PantallaTelefono(v, nav)
-        Seccion.PROVEEDORES -> Tablero(v, nav, x, Tablas.proveedores, Tablas.compras, Tablas.precios)
+        Seccion.ASISTENTE -> {}
+        // Los precios son por artículo: sin Inventario no hay a qué ponérselos.
+        Seccion.PROVEEDORES -> Tablero(v, nav, x, *listOfNotNull(Tablas.proveedores, Tablas.compras, Tablas.precios.takeIf { v.suite.alcanza(Seccion.INVENTARIO) }).toTypedArray())
         Seccion.INVENTARIO -> Inventario(v, nav)
         Seccion.FACTURACION -> Facturacion(v, nav)
         Seccion.CORREO -> PantallaCorreo(v, nav)
@@ -119,7 +121,7 @@ private fun Tablero(v: Vista, nav: Navegacion, x: Seccion, vararg ts: Tabla) {
 @Composable
 private fun AccionesEmpresa(v: Vista, nav: Navegacion, f: JSONObject) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     if (f.t("telefono").isNotEmpty() && v.suite.plataforma.telefono != null) FilledTonalButton({ v.suite.plataforma.telefono!!.llamar(f.t("telefono")) }) { Text("Llamar") }
-    if (f.t("correo").isNotEmpty() && v.suite.cuentas().isNotEmpty()) FilledTonalButton({ escribir(v, nav, JSONObject().put("para", f.t("correo"))) }) { Text("Escribir") }
+    if (f.t("correo").isNotEmpty() && v.suite.puedeEscribir) FilledTonalButton({ escribir(v, nav, JSONObject().put("para", f.t("correo"))) }) { Text("Escribir") }
 }
 
 // ---- Contactos, agenda y tareas
@@ -152,7 +154,7 @@ private fun Agenda(v: Vista, nav: Navegacion) {
                         s.plataforma.telefono?.let { tel -> Button({ tr.hacer({ tel.llamar(num) }) }) { Text("Llamar${if (et.isEmpty()) "" else " ($et)"}") }; OutlinedButton({ tr.hacer({ tel.mensaje(num, "") }) }) { Text("SMS") } }
                         OutlinedButton({ s.plataforma.abrirWeb("https://wa.me/" + Contactos.cifras(n).let { c -> if (c.startsWith("+")) c.drop(1) else if (c.length == 9) "34$c" else c }) }) { Text("WhatsApp") }
                     }
-                    x.lineas("correos").lines().filter(String::isNotBlank).forEach { c -> if (s.cuentas().isNotEmpty()) OutlinedButton({ escribir(v, nav, JSONObject().put("para", Contactos.partes(c).second)) }) { Text("Escribir") } }
+                    x.lineas("correos").lines().filter(String::isNotBlank).forEach { c -> if (s.puedeEscribir) OutlinedButton({ escribir(v, nav, JSONObject().put("para", Contactos.partes(c).second)) }) { Text("Escribir") } }
                     OutlinedButton({ nueva(v, nav, Tablas.citas, JSONObject().put("con", Tablas.contactos.titulo(x))) }) { Text("Poner cita") }
                 } else Button({ tr.hacer({ s.guardar(t, JSONObject(x.toString()).put("hecha", !x.optBoolean("hecha"))) }) }) { Text(if (x.optBoolean("hecha")) "Volver a pendiente" else "Marcar como hecha") }
             }
@@ -249,7 +251,7 @@ private fun Inventario(v: Vista, nav: Navegacion) {
                     Button({ mover(1, "Entrada") }) { Text("Entrada") }; OutlinedButton({ mover(-1, "Salida") }) { Text("Salida") }
                 }
                 if (precios.isNotEmpty()) { Titulo("Precios de proveedores"); precios.forEach { p -> Importe("${p.t("proveedor_nombre")}, ${Formato.dia(p.t("fecha"))}", Formato.euros(p.t("precio").toBigDecimal())) } }
-                OutlinedButton({ nueva(v, nav, Tablas.precios, JSONObject().put("articulo", f.t("id"))) }) { Text("Añadir precio de proveedor") }
+                if (s.alcanza(Seccion.PROVEEDORES)) OutlinedButton({ nueva(v, nav, Tablas.precios, JSONObject().put("articulo", f.t("id"))) }) { Text("Añadir precio de proveedor") }
             }
         }
     }
@@ -264,11 +266,12 @@ private fun Facturacion(v: Vista, nav: Navegacion) {
     var i by rememberSaveable { mutableIntStateOf(0) }
     Column {
         Pestanas(listOf("Documentos", "Sin cobrar", "Clientes"), i) { i = it }
-        if (i == 2) Lista(s, Tablas.clientes, nuevo = { nueva(v, nav, Tablas.clientes) }) { abrirFicha(v, nav, Tablas.clientes, it.t("id"), it.t("nombre")) { f, _ -> AccionesEmpresa(v, nav, f) } }
+        if (i == 2) Lista(s, Tablas.clientes, cabecera = { DesdeContactos(s) }, nuevo = { nueva(v, nav, Tablas.clientes) }) { abrirFicha(v, nav, Tablas.clientes, it.t("id"), it.t("nombre")) { f, _ -> AccionesEmpresa(v, nav, f) } }
         else Lista(s, Tablas.ventas, filtro = if (i == 1) ({ s.gestion.pendiente(it).signum() != 0 }) else null, cabecera = { if (i == 0) Nota("Las facturas de la suite son de gestión interna y no tienen validez fiscal.") }, nuevo = { nueva(v, nav, Tablas.ventas, JSONObject().put("tipo", "Presupuesto")) }) { x ->
             abrirFicha(v, nav, Tablas.ventas, x.t("id"), "Documento de venta") { f, t ->
                 val id = f.t("id")
                 var emitiendo by remember { mutableStateOf(false) }
+                var envio by remember { mutableStateOf<String?>(null) }
                 val estado = f.optString("estado", "borrador")
                 Titulo(Tablas.ventas.titulo(f) + ", $estado")
                 val pend = s.gestion.pendiente(f)
@@ -276,15 +279,28 @@ private fun Facturacion(v: Vista, nav: Navegacion) {
                     if (estado == "borrador") Button({ emitiendo = true }) { Text("Emitir") }
                     if (pend.signum() != 0) Button({ t.hacer({ s.gestion.cobrar(id, null, LocalDate.now().toString()) }) }) { Text("Cobrar ${Formato.euros(pend)}") }
                     OutlinedButton({ t.hacer({ s.pdfVenta(id) }) { v.exportar(it) } }) { Text("PDF") }
+                    if (s.puedeEscribir) OutlinedButton({ t.hacer({ s.resumenEnvio(id) }) { envio = it } }) { Text("Mandar por correo") }
                     val orden = listOf("Presupuesto", "Albarán", "Factura")
                     if (f.t("tipo") == "Presupuesto" || estado != "borrador") orden.drop(orden.indexOf(f.t("tipo")) + 1).forEach { d -> OutlinedButton({ t.hacer({ s.gestion.convertir(id, d) }) { n -> nav.atras(); abrirFicha(v, nav, Tablas.ventas, n, "Documento de venta") } }) { Text("Pasar a ${d.lowercase()}") } }
                     if (f.t("tipo") == "Factura" && estado != "borrador" && !f.has("rectifica")) OutlinedButton({ t.hacer({ s.gestion.rectificar(id) }) { n -> nav.atras(); nav.abrir("Rectificativa") { s.almacen.leer("ventas", n)?.let { r -> Editor(v, nav, Tablas.ventas, r) } } } }) { Text("Rectificar") }
                 }
                 f.optJSONArray("cobros")?.objetos()?.forEach { c -> Importe("Cobrado el ${Formato.dia(c.t("fecha"))}", Formato.euros(c.t("importe").toBigDecimal())) }
+                f.optJSONObject("enviado")?.let { Nota("Enviado a ${it.t("para")} el ${Formato.dia(it.t("fecha"))}") }
+                envio?.let { Confirmar("¿Mandar?", it, "Mandar", { envio = null }) { t.hacer({ s.enviarVenta(id) }) { m -> t.mensaje = m } } }
                 if (emitiendo) Confirmar("¿Emitir ${f.t("tipo").lowercase()}?", "Tomará su número y ya no se podrá cambiar.", "Emitir", { emitiendo = false }) { t.hacer({ s.gestion.emitir(id) }) }
             }
         }
     }
+}
+
+/** Crea un cliente con los datos de un contacto, sin volver a escribirlos. */
+@Composable
+private fun DesdeContactos(s: Suite) {
+    var eligiendo by remember { mutableStateOf(false) }
+    val t = rememberTarea()
+    if (s.alcanza(Seccion.CONTACTOS)) OutlinedButton({ eligiendo = true }) { Text("Traer de Contactos") }
+    Estado(t)
+    if (eligiendo) Elegir(s, Tablas.contactos, { eligiendo = false }) { c -> t.hacer({ s.clienteDesde(c) }) }
 }
 
 // ---- Fiscal
@@ -309,6 +325,7 @@ private fun PantallaFiscal(v: Vista, nav: Navegacion) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (hoy.year downTo hoy.year - 2).forEach { a -> FilterChip(anio == a, { anio = a }, { Text("$a") }) }; if (!anual) (1..4).forEach { q -> FilterChip(tri == q, { tri = q }, { Text("T$q") }) } }
         b?.let { x ->
             Titulo("${x.titulo}, ${x.periodo}")
+            if (x.nota.startsWith("INCOMPLETO")) Text(x.nota.substringBefore(". ") + ".", color = MaterialTheme.colorScheme.error)
             x.filas.forEach { f -> Importe(f.concepto + if (f.base.signum() != 0 && f.cuota.signum() != 0) "\nBase ${Formato.euros(f.base)}" else "", Formato.euros(if (f.cuota.signum() != 0) f.cuota else f.base)) }
             if (x.filas.isEmpty()) Nota("No hay datos en ese periodo.")
             HorizontalDivider()
@@ -350,7 +367,7 @@ private fun PantallaNominas(v: Vista, nav: Navegacion) {
             Pagina {
                 Nota("Cálculo orientativo del régimen general con los tipos de 2026. No contempla pluses de convenio, bajas médicas, embargos ni altas o bajas a mitad de mes. Revísalo con tu asesoría antes de pagar.")
                 Entrada(mes, { mes = it }, "Mes", ayuda = "AAAA-MM")
-                Button({ hecho = ""; t.hacer({ s.procesarNominas(mes) }) { r -> hecho = "Guardado en Documentos: ${r.lineas("archivos").replace("\n", ", ")}. ${r.t("aviso")}" } }, enabled = !t.ocupado) { Text(if (l.isEmpty()) "Procesar nóminas" else "Volver a procesar") }
+                Button({ hecho = ""; t.hacer({ s.procesarNominas(mes) }) { r -> hecho = "Guardado: ${r.lineas("archivos").replace("\n", ", ")}. ${r.t("aviso")}" } }, enabled = !t.ocupado) { Text(if (l.isEmpty()) "Procesar nóminas" else "Volver a procesar") }
                 Estado(t)
                 if (hecho.isNotEmpty()) Text(hecho)
                 l.forEach { x -> Importe(x.t("nombre"), Formato.euros(x.t("liquido").toBigDecimal())) }
@@ -364,7 +381,7 @@ private fun PantallaNominas(v: Vista, nav: Navegacion) {
 // ---- Navegador
 
 @Composable
-private fun PantallaNavegador(v: Vista, nav: Navegacion) {
+fun PantallaNavegador(v: Vista, nav: Navegacion, inicial: String = "") {
     val s = v.suite
     class Pest(var url: String, var titulo: String)
     val ps = remember { mutableStateListOf(Pest("", "Nueva")) }
@@ -380,6 +397,7 @@ private fun PantallaNavegador(v: Vista, nav: Navegacion) {
         val d = Web.destino(x); barra = d; leyendo = null
         if (motor != null) ps[i] = Pest(d, d.substringAfter("://")) else t.hacer({ Web.leer(d) }) { leyendo = it; barra = it.t("url"); ps[i] = Pest(it.t("url"), it.t("titulo")) }
     }
+    LaunchedEffect(inicial) { if (inicial.isNotEmpty()) ir(inicial) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Entrada(barra, { barra = it }, "Dirección o búsqueda", Modifier.weight(1f)); TextButton({ ir(barra) }) { Text("Ir") }

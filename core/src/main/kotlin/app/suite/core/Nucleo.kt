@@ -113,6 +113,30 @@ class Nucleo(private val confirmador: Confirmador = Confirmador { _, _, _ -> fal
         require(herramientas.putIfAbsent(it.nombre, it) == null) { "Herramienta repetida: ${it.nombre}" }
     }
 
+    /** Cambia todas las herramientas de una sección: en Agente, las que ofrece cada aplicación instalada. */
+    @Synchronized
+    fun sustituir(s: Seccion, nuevas: List<Herramienta>) {
+        require(nuevas.all { it.seccion == s })
+        val n = nuevas.map { it.nombre }.toSet()
+        herramientas.values.removeIf { it.seccion == s && it.nombre !in n }
+        nuevas.forEach { herramientas[it.nombre] = it }
+    }
+
+    /** Las que esta aplicación ofrece a las demás. */
+    fun propias(): List<Herramienta> = herramientas.values.filter { it.seccion != null }.sortedBy { it.nombre }
+
+    private fun de(nombre: String) = herramientas[nombre] ?: throw ErrorHerramienta("No existe la herramienta «$nombre».")
+    fun resumen(nombre: String, args: JSONObject): String = de(nombre).let { h -> completa(h, args); h.resumen(args) }
+
+    /** Sin permisos ni preguntas, para lo que llega de otra aplicación o forma parte de algo ya aceptado. */
+    fun directa(quien: String, nombre: String, args: JSONObject, confirmada: Boolean, resumen: String? = null): Any {
+        val h = de(nombre)
+        completa(h, args)
+        if (h.riesgo == Riesgo.CONFIRMAR && !confirmada) throw ErrorHerramienta("Esto lo tiene que aceptar la persona en Agente.")
+        if (resumen != null && h.resumen(args) != resumen) throw ErrorHerramienta(CAMBIADO)
+        return hacer(quien, h, args)
+    }
+
     fun agenteDe(clave: String): Agente? {
         val h = Agente.huella(clave).toByteArray()
         return agentes.find { MessageDigest.isEqual(it.huella.toByteArray(), h) }
@@ -129,12 +153,25 @@ class Nucleo(private val confirmador: Confirmador = Confirmador { _, _, _ -> fal
         // Mismo mensaje si no existe o si no tiene permiso: no se revela lo que está cerrado.
         val h = herramientas[nombre]?.takeIf(a::puede)
             ?: throw ErrorHerramienta("No existe la herramienta «$nombre» o no tienes permiso para usarla.")
+        completa(h, args)
+        if (h.riesgo == Riesgo.CONFIRMAR) {
+            val r = h.resumen(args)
+            if (!confirmador.confirmar(a, h, r)) {
+                anotar(a.nombre, h, "no confirmada")
+                throw ErrorHerramienta("La persona no ha confirmado la acción. No se ha hecho nada.")
+            }
+            // Entre que se pregunta y se acepta pueden pasar dos minutos: se hace lo que se ha leído, o nada.
+            if (h.resumen(args) != r) throw ErrorHerramienta(CAMBIADO)
+        }
+        return hacer(a.nombre, h, args)
+    }
+
+    private fun completa(h: Herramienta, args: JSONObject) {
         val faltan = h.esquema.optJSONArray("required")?.let { r -> (0 until r.length()).map(r::getString).filter { args.isNull(it) } }
         if (!faltan.isNullOrEmpty()) throw ErrorHerramienta("Faltan datos: ${faltan.joinToString()}.")
-        if (h.riesgo == Riesgo.CONFIRMAR && !confirmador.confirmar(a, h, h.resumen(args))) {
-            anotar(a, h, "no confirmada")
-            throw ErrorHerramienta("La persona no ha confirmado la acción. No se ha hecho nada.")
-        }
+    }
+
+    private fun hacer(a: String, h: Herramienta, args: JSONObject): Any {
         avatar(h, if (h.riesgo == Riesgo.LEER) EstadoAvatar.TRABAJANDO else EstadoAvatar.CREANDO)
         try {
             val r = h.ejecutar(args)
@@ -148,13 +185,15 @@ class Nucleo(private val confirmador: Confirmador = Confirmador { _, _, _ -> fal
         }
     }
 
+    private companion object { const val CAMBIADO = "Los datos han cambiado mientras se confirmaba. No se ha hecho nada: vuelve a intentarlo." }
+
     private fun avatar(h: Herramienta, e: EstadoAvatar) {
         h.seccion?.let { s -> alCambiarAvatar.forEach { it(s, e) } }
     }
 
     /** Se apunta quién hizo qué, nunca los datos. */
-    private fun anotar(a: Agente, h: Herramienta, resultado: String) = synchronized(registro) {
-        registro.addFirst(Anotacion(System.currentTimeMillis(), a.nombre, h.nombre, resultado))
+    private fun anotar(a: String, h: Herramienta, resultado: String) = synchronized(registro) {
+        registro.addFirst(Anotacion(System.currentTimeMillis(), a, h.nombre, resultado))
         while (registro.size > 200) registro.removeLast()
     }
 }

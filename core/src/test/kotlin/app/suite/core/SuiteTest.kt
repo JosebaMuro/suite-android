@@ -259,13 +259,13 @@ class SuiteTest {
         val r = usar("contactos_resumen_dia", "fecha" to "$d") as JSONObject
         assertEquals(listOf(3, 1, 1), listOf("citas", "tareas", "cumpleanos").map { r.getJSONArray(it).length() })
         assertEquals(listOf("B", "C"), s.secretaria.avisos(d.atTime(9, 50)).map { it.titulo }); assertEquals(d.atTime(16, 30), s.secretaria.avisos(d.atTime(9, 50)).last().momento)
-        usar("contactos_recordar", "texto" to "A Ana se la llama por la tarde"); usar("contactos_recordar", "texto" to "a ana se la llama por la TARDE"); usar("contactos_recordar", "texto" to "Prefiere café")
+        usar("asistente_recordar", "texto" to "A Ana se la llama por la tarde"); usar("asistente_recordar", "texto" to "a ana se la llama por la TARDE"); usar("asistente_recordar", "texto" to "Prefiere café")
         assertEquals("A Ana se la llama por la tarde", s.secretaria.oportunos("llama a Ana", 1).single())
-        assertFailsWith<ErrorHerramienta> { confirmando(false) { usar("contactos_rutinas_guardar", "nombre" to "x", "peticion" to "y", "hora" to "8:00") } }
+        assertFailsWith<ErrorHerramienta> { confirmando(false) { usar("asistente_rutinas_guardar", "nombre" to "x", "peticion" to "y", "hora" to "8:00") } }
     }
 
     @Test fun lasRutinasNoHacenNadaDelicado() {
-        confirmando(true) { usar("contactos_rutinas_guardar", "nombre" to "Mañana", "peticion" to "Emite todo", "hora" to "8:00", "dias" to "laborables") }
+        confirmando(true) { usar("asistente_rutinas_guardar", "nombre" to "Mañana", "peticion" to "Emite todo", "hora" to "8:00", "dias" to "laborables") }
         val lunes = LocalDate.of(2026, 3, 2)
         assertEquals(0, s.secretaria.rutinasPendientes(lunes.atTime(7, 59)).size); assertEquals(0, s.secretaria.rutinasPendientes(lunes.minusDays(1).atTime(9, 0)).size)
         s.general = o("ia" to "http", "ia_url" to "http://127.0.0.1:1/v1")
