@@ -12,3 +12,5 @@
 -dontwarn java.beans.**
 -dontwarn javax.security.**
 -dontwarn org.yaml.snakeyaml.**
+# Room, que llega con LiteRT, crea sus clases por el nombre.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
