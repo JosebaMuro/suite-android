@@ -114,7 +114,7 @@ jobs:
   emulador:
     # La app de verdad, en un Android de verdad. Solo fuera de main, porque tarda.
     if: github.ref != 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04 # trae Dovecot 2.3, el que entiende correo_prueba.sh
     timeout-minutes: 70
     steps:
       - uses: actions/checkout@v5

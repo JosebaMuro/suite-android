@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
     private fun atender(i: Intent) {
         val u = i.data ?: return
         if (app.pieza == Seccion.NAVEGADOR && u.scheme in setOf("http", "https")) app.suite.pedido = org.json.JSONObject().put("url", u.toString())
-        if (app.pieza == Seccion.CORREO && u.scheme == "mailto") android.net.MailTo.parse(u).let { m -> app.suite.pedido = org.json.JSONObject().put("redactar", org.json.JSONObject().put("para", m.to.orEmpty()).put("cc", m.cc.orEmpty()).put("asunto", m.subject.orEmpty()).put("texto", m.body.orEmpty())) }
+        if (app.pieza == Seccion.CORREO && u.scheme == "mailto") android.net.MailTo.parse(u.toString()).let { m -> app.suite.pedido = org.json.JSONObject().put("redactar", org.json.JSONObject().put("para", m.to.orEmpty()).put("cc", m.cc.orEmpty()).put("asunto", m.subject.orEmpty()).put("texto", m.body.orEmpty())) }
     }
 
     override fun onStart() { super.onStart(); app.visible = true; app.ponerseAlDia(); app.vigilar(this, true); Avisos.confirmaciones(app, null) }
