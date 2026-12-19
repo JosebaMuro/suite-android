@@ -40,7 +40,7 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
                 ?: s.almacen.leer("clientes", s.guardar(Tablas.clientes, datos))!!.also { nuevo = true }
         }
         val id = s.guardar(Tablas.ventas, JSONObject().put("tipo", a.texto("tipo").ifEmpty { "Factura" }).put("cliente", c.texto("id")).put("fecha", fecha)
-            .put("lineas", lineas).put("vence", a.texto("vence")).put("nota", a.texto("nota")).put("irpf", c.texto("irpf")))
+            .put("lineas", lineas).put("vence", a.texto("vence").takeIf { Formato.fecha(it) != null }.orEmpty()).put("nota", a.texto("nota")).put("irpf", c.texto("irpf")))
         val v = s.almacen.leer("ventas", id)!!
         val t = Gestion.totales(v)
         return JSONObject().put("id", id).put("documento", Tablas.ventas.titulo(v)).put("cliente", c.texto("nombre")).put("cliente_id", c.texto("id")).put("cliente_nuevo", nuevo)

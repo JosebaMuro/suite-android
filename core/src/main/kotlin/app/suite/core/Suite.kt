@@ -419,7 +419,10 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     private fun h(n: String, s: Seccion, d: String, r: Riesgo, e: JSONObject = esquema(""), resumen: (JSONObject) -> String = { it.toString() }, f: (JSONObject) -> Any) { if (s in secciones) nucleo.registrar(Herramienta(n, s, d, r, e, resumen, f)) }
     private fun hecho(t: String) = JSONObject().put("hecho", t)
-    private fun fechaDe(a: JSONObject) = a.texto("fecha").ifEmpty { LocalDate.now().toString() }.let { Formato.fecha(it)?.toString() ?: throw ErrorHerramienta("La fecha tiene que ser AAAA-MM-DD.") }
+    private fun fechaDe(a: JSONObject) = a.texto("fecha").trim().let { x -> when (Formato.llano(x)) {
+        "", "hoy" -> LocalDate.now().toString(); "manana" -> LocalDate.now().plusDays(1).toString(); "ayer" -> LocalDate.now().minusDays(1).toString()
+        else -> Formato.fecha(x)?.toString() ?: throw ErrorHerramienta("«$x» no es una fecha. Escríbela como AAAA-MM-DD. Si la persona no ha dicho ninguna, no pongas fecha y será la de hoy; no se la preguntes.")
+    } }
 
     private fun registrar() {
         val L = Riesgo.LEER; val E = Riesgo.ESCRIBIR; val C = Riesgo.CONFIRMAR
@@ -437,6 +440,9 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
                 val f = JSONObject().put("id", a.texto("id"))
                 t.campos.forEach { c -> if (a.has(c.id)) f.put(c.id, a.get(c.id)) else previa?.opt(c.id)?.let { f.put(c.id, it) } }
                 a.keys().forEach { if (it != "id" && t.campo(it) == null) f.put(it, a.get(it)) } // para que validar() explique el error
+                // Un agente no crea dos veces la misma empresa: después nadie sabría a cuál facturar.
+                if (previa == null && (t.id == "clientes" || t.id == "proveedores")) fuente(t).listar().find { x -> Formato.llano(x.texto("nombre")) == Formato.llano(f.texto("nombre").trim()) || f.texto("nif").isNotBlank() && x.texto("nif").equals(f.texto("nif").trim(), true) }
+                    ?.let { throw ErrorHerramienta("${t.titulo(it)} ya existe, con id ${it.texto("id")}. Usa ese id. Si es otra persona distinta, ponle un nombre que la distinga.") }
                 JSONObject().put("id", guardar(t, f))
             }
             h("${b}_borrar", t.seccion, "Borra un ${t.singular}.".let(::concordar), C, esquema("id", "id" to "Identificador"), { a -> "Borrar ${t.singular}: ${fuente(t).leer(a.texto("id"))?.let(t.titulo) ?: "no existe"}" }) { a -> borrar(t, a.texto("id")); hecho("Borrado") }

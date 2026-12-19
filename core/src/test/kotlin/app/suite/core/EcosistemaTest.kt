@@ -274,6 +274,10 @@ class EcosistemaTest {
         assertEquals("605.00", total("encargo" to "dos rejas", "lineas" to lineas(linea("reja", "10", "1"))), "mandan las palabras de la persona")
         assertEquals("701.80", total("encargo" to "2 rejas y un montaje de 80 euros")); assertEquals("907.50", total("lineas" to "3 rejas forjadas"))
         assertTrue("Falta el precio" in assertFailsWith<ErrorHerramienta> { total("encargo" to "un portón") }.message!!)
+        assertEquals("302.50", total("encargo" to "una reja", "fecha" to "hoy", "vence" to "a definir"))
+        assertTrue("no pongas fecha" in assertFailsWith<ErrorHerramienta> { total("encargo" to "una reja", "fecha" to "19 dic") }.message!!)
+        assertTrue("ya existe" in assertFailsWith<ErrorHerramienta> { m.agente("facturacion_clientes_guardar", "nombre" to "ana ruiz") }.message!!)
+        assertEquals(1, m[Seccion.FACTURACION].almacen.listar("clientes").size)
     }
 
     @Test fun `una copia de la version 1 se reparte y no vacia lo que no trae`() {
