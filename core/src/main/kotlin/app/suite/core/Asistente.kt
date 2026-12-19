@@ -66,7 +66,9 @@ class ModeloTexto(private val generar: (instrucciones: String, texto: String) ->
             return JSONObject().put("role", "assistant").put("content", "").put("tool_calls", JSONArray().put(JSONObject().put("id", "l${mensajes.size}").put("type", "function")
                 .put("function", JSONObject().put("name", m.groupValues[1]).put("arguments", if (o == null) t else (o.optJSONObject("datos") ?: JSONObject()).toString()))))
         }
-        return JSONObject().put("role", "assistant").put("content", r)
+        // A veces envuelven la respuesta, como {"respuesta":"…"}.
+        val suelta = if (r.startsWith("{")) runCatching { JSONObject(limpiar(r)) }.getOrNull()?.let { o -> if (o.length() == 1) o.opt(o.keys().next()) as? String else null } else null
+        return JSONObject().put("role", "assistant").put("content", suelta ?: r)
     }
 
     private companion object {

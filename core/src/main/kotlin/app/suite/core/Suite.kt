@@ -291,13 +291,23 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     internal fun exportar(): ByteArray = propio.exportar()
     private fun esMia(t: String, id: String): Boolean = when (t) {
-        "ajustes" -> id == "empresa" || Seccion.ASISTENTE in secciones
+        "ajustes" -> true // también los generales: en la versión 1 llevaban el territorio fiscal
         "_numeros" -> Tablas.duena(id).let { it == null || it in secciones }
         "_recibidas" -> Seccion.INVENTARIO in secciones
         "_salidas" -> Seccion.FACTURACION in secciones
         else -> Tablas.duena(t).let { it == null || it in secciones }
     }
-    internal fun importar(b: ByteArray): Boolean = propio.importar(b, ::esMia).also { cargarAgentes(); synchronized(buzones) { buzones.values.forEach { x -> x.cerrar() }; buzones.clear() } }
+    internal fun importar(b: ByteArray): Boolean {
+        // Si la copia no trae nada de esta aplicación, se toman los ajustes y sus datos se quedan como están.
+        val filas = b.decodeToString().lineSequence().filter(String::isNotBlank).flatMap { JSONArray(it).objetos() }.toList()
+        if (ecosistema && filas.none { Tablas.duena(it.getString("t")) in secciones }) {
+            filas.filter { it.getString("t") == "ajustes" }.forEach { f -> f.optJSONObject("d")?.let { almacen.guardar("ajustes", it) } }
+            return false
+        }
+        return propio.importar(b, ::esMia).also { trasImportar() }
+    }
+    private fun trasImportar() { cargarAgentes(); synchronized(buzones) { buzones.values.forEach { x -> x.cerrar() }; buzones.clear() }
+    }
 
     /** Una sola copia. Desde Agente lleva los datos de todas las aplicaciones instaladas; si una no contesta, no se hace a medias. */
     fun copia(contrasena: String): ByteArray {

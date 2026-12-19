@@ -223,12 +223,32 @@ class EcosistemaTest {
             """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","lineas":[{"descripcion":"2 rejas forjadas","cantidad":2,"precio":"[Precio a definir]"}]}}<tool_call|>""",
         ))
         var visto = ""
-        val modelo = ModeloTexto { i, t -> visto = i; dice.removeFirstOrNull() ?: if ("enviada" in t) "Hecho." else """{"herramienta":"facturacion_enviar","datos":{"id":"${Regex("\"id\":\"(\\w+)\"").find(t)!!.groupValues[1]}"}}""" }
+        val modelo = ModeloTexto { i, t -> visto = i; dice.removeFirstOrNull() ?: if ("enviada" in t) """{"respuesta":"Hecho."}""" else """{"herramienta":"facturacion_enviar","datos":{"id":"${Regex("\"id\":\"(\\w+)\"").find(t)!!.groupValues[1]}"}}""" }
         val r = Asistente(s.nucleo, Agente("a", "", true, Seccion.entries.associateWith { Riesgo.CONFIRMAR }), modelo, 10).preguntar("Hazle una factura a Ana Ruiz de 2 rejas y mándasela por correo")
         assertEquals("Hecho.", r); assertTrue("lineas*=[{concepto" in visto, visto)
         val v = m[Seccion.FACTURACION].almacen.listar("ventas").first { it.texto("estado") == "emitido" }
         assertEquals("Reja forjada", v.getJSONArray("lineas").getJSONObject(0).getString("concepto")); assertEquals(Dec("605.00"), Gestion.totales(v).total)
         assertEquals(1, m.correos.size)
+    }
+
+    @Test fun `una copia de la version 1 se reparte y no vacia lo que no trae`() {
+        val d = Files.createTempDirectory("v1").toFile()
+        val v1 = Suite(d, "1.0.0", PlataformaPrueba())
+        v1.empresa = JSONObject().put("nombre", "Forja Muro"); v1.general = JSONObject().put("territorio", "Bizkaia").put("ia", "http")
+        val c = v1.guardar(Tablas.clientes, JSONObject().put("nombre", "Ana")); val a = v1.guardar(Tablas.articulos, JSONObject().put("nombre", "Reja").put("precio", "250"))
+        v1.gestion.emitir(v1.guardar(Tablas.ventas, JSONObject().put("tipo", "Factura").put("cliente", c).put("fecha", "2026-12-01").put("lineas", lineas(linea("Reja", "2", "250").put("articulo", a)))))
+        v1.guardar(Tablas.rutinas, JSONObject().put("nombre", "Resumen").put("peticion", "Resume").put("hora", "08:00"))
+        val copia = v1.copia("una clave larga")
+
+        val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.FACTURACION, Seccion.INVENTARIO, Seccion.FISCAL, Seccion.NOMINAS) }
+        m[Seccion.NOMINAS].guardar(Tablas.empleados, JSONObject().put("nombre", "Eva").put("apellidos", "Gil").put("bruto", "20000").put("irpf", "10").put("alta", "2025-01-01"))
+        assertTrue(m[Seccion.ASISTENTE].restaurar(copia, "una clave larga").isEmpty())
+        assertEquals(1, m[Seccion.NOMINAS].almacen.listar("empleados").size, "lo que la copia no trae no se borra")
+        assertEquals("Bizkaia", m[Seccion.FISCAL].territorio); assertEquals("Forja Muro", m[Seccion.NOMINAS].empresa.getString("nombre"))
+        assertEquals(Dec(-2), m[Seccion.INVENTARIO].gestion.existencias()[a]); assertTrue(m[Seccion.FACTURACION].gestion.alterados().isEmpty())
+        assertEquals("F-2026-0002", m[Seccion.FACTURACION].gestion.proximo(JSONObject().put("tipo", "Factura").put("fecha", "2026-12-19")))
+        assertEquals(1, m[Seccion.ASISTENTE].almacen.listar("rutinas").size)
+        assertTrue(m[Seccion.FACTURACION].guardar(Tablas.clientes, JSONObject().put("nombre", "Luis")) != c)
     }
 
     @Test fun `el asistente ve las herramientas que encadenan el trabajo`() {
