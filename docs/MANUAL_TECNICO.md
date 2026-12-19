@@ -414,7 +414,7 @@ Medido en un servidor de dos núcleos, ya en caliente, con 10 000 artículos, 50
 | Emitir una factura habiendo 5 000 | 19 ms | 2,5 ms |
 | Preparar una factura pedida hablando | 93 ms | 8 ms |
 | Borrador del IVA de un trimestre | 24 ms | 10 ms |
-| Pedir una factura y mandarla, con el modelo del móvil en el emulador | 45 a 60 s | Unos segundos: ya no espera al modelo |
+| Pedir una factura y mandarla, con el modelo del móvil en el emulador | 46 a 60 s | 16 s, casi todo lo que tarda la propia prueba en leer la pantalla y pulsar Aceptar |
 
 Decisiones que más ayudan:
 

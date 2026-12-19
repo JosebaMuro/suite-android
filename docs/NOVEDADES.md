@@ -3,8 +3,8 @@
 Además, tras una revisión completa:
 
 - **Más rápida.** Buscar entre 10 000 artículos pasa de 50 a unos 5 milisegundos, y emitir una factura habiendo miles, de 19 a 2,5. Las existencias y lo pendiente de cobro se recuerdan hasta que cambian.
-- **Las facturas pedidas hablando ya no esperan al modelo.** «Hazle a Ana una factura de dos rejas y mándasela» tardaba cerca de un minuto con la IA del móvil; ahora, unos segundos.
-- **Más ligera.** Las aplicaciones pequeñas bajan de 4,2 a unos 3,3 MB: cada una lleva solo su avatar y lo que usa.
+- **Las facturas pedidas hablando ya no esperan al modelo.** «Hazle a Ana una factura de dos rejas y mándasela» tardaba cerca de un minuto con la IA del móvil. Ahora se resuelve con reglas fijas y sale bien las cinco veces de cinco en la prueba.
+- **Más ligera.** Las aplicaciones pequeñas bajan de 4,2 a 3 MB: cada una lleva solo su avatar y lo que usa.
 - El autochequeo hace todas sus comprobaciones a la vez.
 - El agente externo encuentra todas las aplicaciones aunque el móvil se acabe de encender y nadie haya abierto Agente.
 - En una factura pedida hablando mandan tus palabras: si el modelo se deja una línea o un precio, se recupera.
@@ -18,8 +18,8 @@ Instala **Agente** y las que te interesen. Para facturar hablando: Agente, Conta
 
 | Aplicación | Archivo | Tamaño |
 | --- | --- | --- |
-| Agente | `Suite-2.0.1-android-Agente.apk` | 15 MB |
-| Contactos, Teléfono, Correo, Documentos, Facturación, Inventario, Proveedores, Fiscal y Nóminas | `Suite-2.0.1-android-….apk` | unos 4 MB cada una |
+| Agente | `Suite-2.0.1-android-Agente.apk` | 14 MB |
+| Contactos, Teléfono, Correo, Documentos, Facturación, Inventario, Proveedores, Fiscal y Nóminas | `Suite-2.0.1-android-….apk` | 3 MB cada una |
 | Multimedia | `Suite-2.0.1-android-Multimedia.apk` | 5 MB |
 | Navegador, con el motor de Firefox | `Suite-2.0.1-android-Navegador.apk` | 100 MB |
 
