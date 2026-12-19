@@ -111,6 +111,7 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
         override fun leer(id: String) = almacen.leer(t.id, id)
         override fun guardar(ficha: JSONObject) = almacen.guardar(t.id, ficha)
         override fun borrar(id: String) = almacen.borrar(t.id, id)
+        override val marca: Any get() = almacen.marca(t.id)
     } } }
 
     fun guardar(t: Tabla, f: JSONObject): String {
@@ -128,17 +129,33 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
         if (!fuente(t).borrar(id)) throw ErrorHerramienta("No existe.")
     }
 
+    private class Fila(val f: JSONObject, val todo: String, val num: String, val orden: String)
+    private class Indice(val marcas: List<Any>, val filas: List<Fila>)
+    private val indices = java.util.concurrent.ConcurrentHashMap<String, Indice>()
+
+    /**
+     * Las fichas de una tabla ya ordenadas y con su texto de búsqueda preparado. Se rehace solo cuando cambia la
+     * tabla o alguna a la que apunta; mientras tanto, buscar es comparar textos.
+     */
+    private fun indice(t: Tabla): Indice {
+        val propia = t.id != "contactos" || plataforma.contactos == null
+        val refs = t.campos.filter { it.tipo == Tipo.REFERENCIA }
+        val marcas = listOf(if (propia) almacen.marca(t.id) else plataforma.contactos!!.marca ?: Any()) + refs.map { almacen.marca(it.destino!!) }
+        indices[t.id]?.let { i -> if (i.marcas.size == marcas.size && i.marcas.indices.all { i.marcas[it] === marcas[it] }) return i }
+        val porFecha = t.campo("fecha") != null
+        fun fila(f: JSONObject): Fila {
+            val todo = Formato.llano(t.titulo(f) + " " + t.campos.joinToString(" ") { c -> if (c.tipo == Tipo.REFERENCIA) nombre(c, f.texto(c.id)) else f.texto(c.id) } + " " + f.texto("numero"))
+            return Fila(f, todo, todo.filter(Char::isDigit), if (porFecha) f.texto("fecha") + f.texto("hora") else (if (f.optBoolean("favorito")) "0" else "1") + Formato.llano(t.titulo(f)))
+        }
+        val filas = (if (propia) almacen.recorrer(t.id) { it.map(::fila).toList() } else fuente(t).listar().map(::fila)).let { l -> if (porFecha) l.sortedByDescending { it.orden } else l.sortedBy { it.orden } }
+        return Indice(marcas, filas).also { indices[t.id] = it }
+    }
+
     /** Todas las palabras tienen que aparecer en la ficha, en cualquier orden y sin importar las tildes. */
     fun buscar(t: Tabla, texto: String): List<JSONObject> {
         val ps = Formato.llano(texto).split(' ').filter(String::isNotEmpty)
-        val l = fuente(t).listar()
-        val r = if (ps.isEmpty()) l else l.filter { f ->
-            val todo = Formato.llano(t.titulo(f) + " " + t.campos.joinToString(" ") { c -> if (c.tipo == Tipo.REFERENCIA) nombre(c, f.texto(c.id)) else f.texto(c.id) } + " " + f.texto("numero"))
-            val num = todo.filter(Char::isDigit)
-            ps.all { it in todo || it.length >= 3 && it.all(Char::isDigit) && it in num }
-        }
-        val porFecha = t.campo("fecha") != null
-        return if (porFecha) r.sortedByDescending { it.texto("fecha") + it.texto("hora") } else r.sortedWith(compareBy<JSONObject> { !it.optBoolean("favorito") }.thenBy { Formato.llano(t.titulo(it)) })
+        val l = indice(t).filas
+        return (if (ps.isEmpty()) l else l.filter { x -> ps.all { it in x.todo || it.length >= 3 && it.all(Char::isDigit) && it in x.num } }).map { Almacen.copia(it.f) }
     }
 
     fun nombre(c: Campo, id: String): String = if (id.isEmpty()) "" else almacen.leerAprisa(c.destino!!, id)?.let(Tablas.de(c.destino).titulo) ?: "?"
@@ -401,7 +418,8 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
         (if (ecosistema && Seccion.ASISTENTE in secciones) listOf(Comprobacion("apps", "Aplicaciones") {
             descubrir()
             val hay = vecinos.instaladas()
-            val mal = hay.mapNotNull { s -> runCatching { vecinos.pedir(s, "estado") }.fold({ e -> if (e.texto("version") != version) "${s.titulo} es la versión ${e.texto("version")}" else e.texto("falta").ifEmpty { null }?.let { "${s.titulo}: $it" } }, { "${s.titulo} no contesta" }) }
+            // A todas a la vez: si están cerradas, Android tiene que arrancarlas, y de una en una se nota.
+            val mal = hay.toList().parallelStream().map { s -> runCatching { vecinos.pedir(s, "estado") }.fold({ e -> if (e.texto("version") != version) "${s.titulo} es la versión ${e.texto("version")}" else e.texto("falta").ifEmpty { null }?.let { "${s.titulo}: $it" } }, { "${s.titulo} no contesta" }).orEmpty() }.toList().filter(String::isNotEmpty)
             when {
                 hay.isEmpty() -> Resultado(Salud.AVISO, "No hay ninguna instalada. Agente trabaja con las que pongas")
                 mal.isNotEmpty() -> Resultado(Salud.AVISO, mal.joinToString(". "))
@@ -484,7 +502,7 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
             }
             h("facturacion_preparar", s, "Prepara una factura o un presupuesto para alguien por su nombre. Si no es cliente, lo crea con sus datos de Contactos. Los precios que falten salen de Inventario. Deja el borrador y su PDF.", E, esquema("cliente", "cliente" to "Nombre de la persona o empresa, o su id de cliente", "encargo" to "Lo que se factura, con las palabras de la persona: 2 rejas y un montaje de 80 euros", "tipo" to "Factura, Presupuesto o Albarán; Factura si no se indica", "fecha" to "AAAA-MM-DD, hoy si no se indica", "vence" to "AAAA-MM-DD", "nota" to "Notas").also { it.getJSONObject("properties").put("lineas", JSONObject().put("type", "array").put("description", "En lugar de encargo, las líneas ya separadas").put("items", Gestion.esquemaLinea().put("required", JSONArray().put("concepto")))) }) { a -> oficina.preparar(a, fechaDe(a)) }
             h("facturacion_enviar", s, "Emite la factura, el presupuesto o el albarán si estaba en borrador y lo manda por correo en PDF. La persona lo ve todo y lo acepta una sola vez.", C, esquema("id", "id" to "id del documento", "para" to "Correo; el del cliente si no se indica", "asunto" to "Asunto", "texto" to "Mensaje"), { a -> oficina.resumenEnvio(a) }) { a -> oficina.enviar(a) }
-            h("facturacion_pendiente", s, "Facturas sin cobrar, con su importe pendiente.", L) { JSONArray(almacen.listar("ventas").filter { gestion.pendiente(it).signum() != 0 }.sortedBy { it.texto("vence").ifEmpty { it.texto("fecha") } }.map { completar(Tablas.ventas, it) }) }
+            h("facturacion_pendiente", s, "Facturas sin cobrar, con su importe pendiente.", L) { JSONArray(gestion.pendientes().sortedBy { it.texto("vence").ifEmpty { it.texto("fecha") } }.map { completar(Tablas.ventas, it) }) }
             h("facturacion_pdf", s, "Guarda en Documentos el PDF de un presupuesto, albarán o factura.", E, esquema("id", "id" to "id del documento")) { a -> hecho(ref(pdfVenta(a.texto("id")))) }
         }
         Seccion.NOMINAS.let { s ->

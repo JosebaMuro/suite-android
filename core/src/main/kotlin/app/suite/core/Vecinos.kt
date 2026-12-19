@@ -17,6 +17,9 @@ interface Datos {
     fun borrar(tabla: String, id: String): Boolean
     fun <T> transaccion(hacer: () -> T): T
 
+    /** Un objeto que cambia cuando puede haber cambiado la tabla. Sirve para no repetir cálculos; si no se sabe, es nuevo cada vez. */
+    fun marca(tabla: String): Any = Any()
+
     /** La sección que habría que instalar para tener esa tabla, o null si está disponible. */
     fun falta(tabla: String): Seccion? = null
 
@@ -95,6 +98,7 @@ class Reparto(private val propio: Almacen, private val mias: Set<Seccion>, priva
 
     override fun listar(tabla: String): List<JSONObject> = ajena(tabla)?.let { s -> remota(s, tabla).values.map(Almacen::copia) } ?: propio.listar(tabla)
     override fun <T> recorrer(tabla: String, leer: (Sequence<JSONObject>) -> T): T = ajena(tabla).let { s -> if (s == null) propio.recorrer(tabla, leer) else leer(remota(s, tabla).values.asSequence()) }
+    override fun marca(tabla: String): Any = ajena(tabla).let { s -> if (s == null) propio.marca(tabla) else runCatching { remota(s, tabla) }.getOrElse { Any() } }
     override fun leer(tabla: String, id: String): JSONObject? = ajena(tabla).let { s -> if (s == null) propio.leer(tabla, id) else remota(s, tabla)[id]?.let(Almacen::copia) }
     fun leerAprisa(tabla: String, id: String): JSONObject? = ajena(tabla).let { s -> if (s == null) propio.leer(tabla, id) else runCatching { remota(s, tabla, true)[id] }.getOrNull() }
 

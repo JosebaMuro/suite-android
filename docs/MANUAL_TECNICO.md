@@ -402,17 +402,26 @@ Lo que **no** cubre: un móvil o un ordenador ya comprometidos, ni un modelo en 
 
 ## 16. Rendimiento
 
-Medido en un servidor de dos núcleos, con 10 000 artículos y 50 000 movimientos:
+Medido en un servidor de dos núcleos, ya en caliente, con 10 000 artículos, 50 000 movimientos, 2 000 clientes y 5 000 facturas. Un móvil va varias veces más despacio, pero la proporción se mantiene.
 
-| Operación | Tiempo |
-| --- | --- |
-| Abrir la base de datos | 0,2 s |
-| Buscar entre todos los artículos | 0,15 s |
-| Calcular todas las existencias | 0,07 s |
-| Guardar un movimiento | 4 ms |
-| Listar 50 correos de una carpeta de 300 | 0,06 s, con el servidor en el mismo equipo |
+| Operación | Versión 2.0.0 | Versión 2.0.1 |
+| --- | --- | --- |
+| Abrir la base de datos | 0,19 s | 0,18 s |
+| Buscar entre 10 000 artículos | 50 ms | 3 a 7 ms |
+| Buscar entre 5 000 facturas | 63 ms | 1 a 13 ms |
+| Listar 10 000 artículos | 18 ms | 6 a 8 ms |
+| Existencias de todo el inventario | 23 ms | Al momento, hasta que cambian |
+| Emitir una factura habiendo 5 000 | 19 ms | 2,5 ms |
+| Preparar una factura pedida hablando | 93 ms | 8 ms |
+| Borrador del IVA de un trimestre | 24 ms | 10 ms |
+| Pedir una factura y mandarla, con el modelo del móvil en el emulador | 45 a 60 s | Unos segundos: ya no espera al modelo |
 
 Decisiones que más ayudan:
+
+- Cada tabla tiene una **marca** que cambia cuando cambian sus fichas (`Datos.marca`). Con ella se guardan el índice de búsqueda, ya ordenado y sin tildes, las existencias y lo pendiente de cobro, y solo se rehacen cuando hace falta.
+- Las fichas se copian pieza a pieza, no escribiendo y volviendo a leer su JSON, y los cálculos que solo leen no copian nada.
+- Un encargo dicho entero («hazle a Ana una factura de dos rejas y mándasela») se resuelve con reglas fijas (`Asistente.atajo`), sin pasar por el modelo. Si algo no está claro, sigue el modelo con el aviso delante.
+- El autochequeo pasa todas sus comprobaciones a la vez, y pregunta a la vez a todas las aplicaciones.
 
 - Las listas de correo traen solo cabeceras, y la conexión se reutiliza.
 - Los deslizadores del editor de imágenes trabajan sobre una copia de 900 píxeles; el tamaño real se calcula al guardar.
@@ -570,7 +579,7 @@ Al emitir, Facturación tiene que descontar existencias en Inventario. En la mis
 | `facturacion_preparar` | Busca al cliente; si no existe, lo crea desde Contactos. Recibe en `encargo` las palabras de la persona («2 rejas y un montaje de 80 euros») y `Encargo` las convierte en líneas con reglas fijas. Completa los precios con Inventario y deja el borrador y su PDF. Ante dos resultados, no elige: los devuelve |
 | `facturacion_enviar` | Emite, si hace falta, y manda el PDF con Correo. Una sola confirmación, con la factura y el correo enteros. Si el correo falla, al repetir no se vuelve a emitir |
 
-Con Gemma 4 E2B en el emulador, cinco formas de pedir una factura dieron 0, 2, 3 y 4 aciertos de 5 según se fue ajustando: pasar el encargo en palabras, no aceptar precios a cero y pedir al modelo una vez que use la herramienta antes de preguntar. Desde la 2.0.1, en un encargo se interpretan primero las palabras de la persona, y lo que escriba el modelo solo si aquellas no se entienden.
+En el emulador, cinco formas de pedir una factura a Gemma 4 E2B dieron entre 0 y 5 aciertos de 5 según se fue ajustando, y con el mismo código variaba de una pasada a otra. Por eso el encargo completo ya no depende de él: las cantidades y los precios salen de las palabras de la persona (`Encargo`), y el modelo solo interviene cuando la frase no se entiende o falta algo.
 
 ### Agente
 

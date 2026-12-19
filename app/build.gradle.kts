@@ -56,6 +56,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true // quita lo que cada aplicación no usa
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "reglas.pro")
             // Sin la clave propia se firman con la de depuración: todas con la misma, que es lo que deja que se hablen.
             signingConfig = signingConfigs.getByName(if (rutaClave != null) "suite" else "debug")

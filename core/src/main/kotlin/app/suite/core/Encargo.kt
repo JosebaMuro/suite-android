@@ -43,7 +43,7 @@ object Encargo {
     }
 
     private const val DOC = "(?:factura|presupuesto|albar[aá]n)"
-    private val ANTES = Regex("\\b(?:a|para)\\s+(.+?)\\s+(?:una?|el|la|otra)\\s+$DOC\\b", RegexOption.IGNORE_CASE)
+    private val ANTES = Regex("\\b(?:a|para)\\s+(.+?)\\s+(?:una?|otra|otro)\\s+$DOC\\b", RegexOption.IGNORE_CASE)
     private val DESPUES by lazy { Regex("\\b$DOC\\s+(?:a|para)\\s+(.+?)\\s+(?=(?:de|por|con)\\s|\\d|(?:${NUMEROS.keys.joinToString("|")}|una|uno)\\s)", RegexOption.IGNORE_CASE) }
 
     /** Para quién es, si la frase lo dice: «hazle una factura a Ana Ruiz de…», «manda a Ana una factura por…». */

@@ -74,6 +74,8 @@ class ContactosAndroid(private val app: SuiteApp) : Fuente {
 
     private fun anadir(a: JSONArray, v: String, clave: (String) -> String) { if ((0 until a.length()).none { clave(a.getString(it)) == clave(v) }) a.put(v) }
 
+    /** El mismo objeto mientras Android no avise de un cambio: así la búsqueda no se rehace en cada tecla. */
+    override val marca: Any? get() = runCatching { todos() }.getOrNull()
     override fun listar(): List<JSONObject> = todos().values.map(Almacen::copia)
     override fun leer(id: String): JSONObject? = todos()[id]?.let(Almacen::copia)
 

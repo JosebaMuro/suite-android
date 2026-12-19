@@ -86,7 +86,7 @@ object Formato {
     private val MARCAS = Regex("\\p{M}+")
 
     /** Sin tildes ni mayúsculas, para buscar. */
-    fun llano(t: String): String = MARCAS.replace(Normalizer.normalize(t, Normalizer.Form.NFD), "").lowercase()
+    fun llano(t: String): String = if (t.all { it.code < 128 }) t.lowercase() else MARCAS.replace(Normalizer.normalize(t, Normalizer.Form.NFD), "").lowercase()
 
     fun numero(t: String): BigDecimal? {
         val s = t.replace("€", "").replace(" ", "").replace("\u00a0", "")

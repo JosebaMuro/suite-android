@@ -15,6 +15,9 @@ interface Fuente {
     /** Crea la ficha si no lleva id. Devuelve el id. */
     fun guardar(ficha: JSONObject): String
     fun borrar(id: String): Boolean
+
+    /** Cambia cuando cambian las fichas, si se sabe; null si hay que leerlas para saberlo. */
+    val marca: Any? get() = null
 }
 
 /**
@@ -33,6 +36,9 @@ class Almacen(carpeta: File, private val marcar: Boolean = false) : Datos {
     private var pendientes: JSONArray? = null
     private val deshacer = ArrayList<() -> Unit>()
     private var lineas = 0
+    private val marcas = HashMap<String, Any>()
+
+    @Synchronized override fun marca(tabla: String): Any = marcas.getOrPut(tabla) { Any() }
 
     /** Se llama después de cada cambio confirmado, desde el hilo que lo hizo. */
     val alCambiar = CopyOnWriteArrayList<() -> Unit>()
@@ -106,6 +112,7 @@ class Almacen(carpeta: File, private val marcar: Boolean = false) : Datos {
             r
         } catch (e: Throwable) {
             deshacer.asReversed().forEach { it() }
+            marcas.clear()
             throw e
         } finally {
             pendientes = null
@@ -117,6 +124,7 @@ class Almacen(carpeta: File, private val marcar: Boolean = false) : Datos {
     private fun poner(tabla: String, id: String, d: JSONObject?) {
         val t = tablas.getOrPut(tabla) { LinkedHashMap() }
         val antes = t[id]
+        marcas.remove(tabla)
         deshacer += { if (antes == null) t.remove(id) else t[id] = antes }
         if (d == null) t.remove(id) else t[id] = d
         pendientes!!.put(JSONObject().put("t", tabla).put("id", id).put("d", d ?: JSONObject.NULL))
@@ -150,6 +158,7 @@ class Almacen(carpeta: File, private val marcar: Boolean = false) : Datos {
         override fun leer(id: String) = this@Almacen.leer(tabla, id)
         override fun guardar(ficha: JSONObject) = this@Almacen.guardar(tabla, ficha)
         override fun borrar(id: String) = this@Almacen.borrar(tabla, id)
+        override val marca: Any get() = this@Almacen.marca(tabla)
     }
 
     /** El contenido completo, para las copias de seguridad. */
@@ -163,14 +172,18 @@ class Almacen(carpeta: File, private val marcar: Boolean = false) : Datos {
         val filas = datos.decodeToString().lineSequence().filter { it.isNotBlank() }.map { l -> JSONArray(JSONArray(l).objetos().filter { quiero(it.getString("t"), it.getString("id")) }) }.filter { it.length() > 0 }.toList()
         if (filas.isEmpty()) return false
         if (archivo.exists()) archivo.copyTo(File(archivo.parentFile, "datos-anteriores.jsonl"), overwrite = true)
-        tablas.clear()
+        tablas.clear(); marcas.clear()
         for (a in filas) for (i in 0 until a.length()) aplicar(a.getJSONObject(i))
         compactar()
         alCambiar.forEach { it() }
         return true
     }
 
-    companion object { fun copia(o: JSONObject) = JSONObject(o.toString()) }
+    companion object {
+        /** Copia pieza a pieza: varias veces más rápido que escribir el JSON y volver a leerlo. */
+        fun copia(o: JSONObject): JSONObject = JSONObject().also { n -> for (k in o.keys()) n.put(k, pieza(o.get(k))) }
+        private fun pieza(v: Any): Any = when (v) { is JSONObject -> copia(v); is JSONArray -> JSONArray().also { a -> for (i in 0 until v.length()) a.put(pieza(v.get(i))) }; else -> v }
+    }
 }
 
 internal fun JSONObject.texto(k: String): String = if (isNull(k)) "" else get(k).toString()
