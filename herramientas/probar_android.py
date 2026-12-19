@@ -175,11 +175,9 @@ def seguridad():
 def cuenta():
     """Añade el buzón de prueba como lo haría una persona."""
     abrir('correo', True); foto('correo-vacio'); tocar('Añadir cuenta', exacto=False); tocar('Dirección de correo'); escribe('yo@prueba.test'); tocar('Contraseña'); escribe('clave'); foto('correo-cuenta')
-    if 'Servidor de entrada (IMAP)' not in textos(): tocar('servidor', exacto=False, obligatorio=False, veces=3)
-    t = textos(); print('campos', t)
-    ns = {n.get('text'): n for n in arbol() if n.get('text')}
+    tocar('Ver servidores'); print('campos', textos())
     for viejo, nuevo in (('imap.prueba.test', '10.0.2.2'), ('smtp.prueba.test', '10.0.2.2')): rellena(viejo, nuevo)
-    foto('correo-servidores'); tocar('Guardar', exacto=False); time.sleep(8); foto('correo'); ver('añade la cuenta, con su certificado comprobado', 'yo@prueba.test' in textos(), str(textos()[:20]))
+    foto('correo-servidores'); tocar('Comprobar y guardar'); time.sleep(8); foto('correo'); ver('añade la cuenta, con su certificado comprobado', 'yo@prueba.test' in textos(), str(textos()[:20]))
 
 
 def oficina():

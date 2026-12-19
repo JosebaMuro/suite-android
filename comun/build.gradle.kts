@@ -15,8 +15,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
-    sourceSets["main"].kotlin.srcDir(rootProject.file("ui/src")) // las mismas pantallas que el escritorio
 }
+
+// Las mismas pantallas que el escritorio.
+androidComponents { onVariants { v -> v.sources.kotlin?.addStaticSourceDirectory(rootProject.file("ui/src").path) } }
 
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
