@@ -67,7 +67,7 @@ class ModeloTexto(private val generar: (instrucciones: String, texto: String) ->
                 .put("function", JSONObject().put("name", m.groupValues[1]).put("arguments", if (o == null) t else (o.optJSONObject("datos") ?: JSONObject()).toString()))))
         }
         // A veces envuelven la respuesta, como {"respuesta":"…"}.
-        val suelta = if (r.startsWith("{")) runCatching { JSONObject(limpiar(r)) }.getOrNull()?.let { o -> if (o.length() == 1) o.opt(o.keys().next()) as? String else null } else null
+        val suelta = if (r.startsWith("{")) runCatching { JSONObject(limpiar(r)) }.getOrNull()?.let { o -> (if (o.length() == 1) o.opt(o.keys().next()) else listOf("respuesta", "hecho", "texto", "mensaje").firstNotNullOfOrNull { k -> o.opt(k) as? String }) as? String } else null
         return JSONObject().put("role", "assistant").put("content", suelta ?: r)
     }
 
@@ -124,7 +124,11 @@ class Asistente(private val nucleo: Nucleo, private val agente: Agente, private 
                     aviso(f.texto("name"))
                     val s = try {
                         val args = f.opt("arguments").let { if (it is JSONObject) it else JSONObject(it?.toString().orEmpty().ifBlank { "{}" }) }
-                        nucleo.ejecutar(agente, f.texto("name"), args).toString().replace("\\/", "/")
+                        // En un encargo valen primero las palabras de la persona; si no se entienden, lo que haya escrito el modelo.
+                        val r = if (encargo && f.texto("name") == "facturacion_preparar" && args.texto("encargo") != texto)
+                            try { nucleo.ejecutar(agente, f.texto("name"), JSONObject(args.toString()).put("encargo", texto).also { it.remove("lineas") }) } catch (_: ErrorHerramienta) { nucleo.ejecutar(agente, f.texto("name"), args) }
+                        else nucleo.ejecutar(agente, f.texto("name"), args)
+                        r.toString().replace("\\/", "/")
                     } catch (e: ErrorHerramienta) { "Error: ${e.message}" } catch (_: JSONException) { "Error: los datos no son un JSON válido. Repite la llamada con el JSON completo y bien cerrado." }
                     mensajes += JSONObject().put("role", "tool").put("tool_call_id", u.texto("id")).put("content", s.take(12_000))
                 }

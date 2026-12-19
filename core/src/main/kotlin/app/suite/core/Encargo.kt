@@ -24,9 +24,13 @@ object Encargo {
     fun lineas(texto: String, cliente: String = "", conoce: (String) -> Boolean = { false }): JSONArray {
         var t = texto.trim().trimEnd('.')
         // Por si llega la frase entera: «factura a Ana Ruiz de 2 rejas y mándasela».
-        t = t.replace(Regex("^.*?\\b(?:factura|presupuesto|albarán|albaran)\\b\\s*", RegexOption.IGNORE_CASE), "")
+        val entera = Regex("^.*?\\b(?:factura|presupuesto|albarán|albaran)\\b\\s*", RegexOption.IGNORE_CASE)
+        val frase = entera.containsMatchIn(t)
+        t = t.replace(entera, "")
         t = CORREO.replace(" $t", "").trim()
         if (cliente.isNotBlank()) t = t.replace(Regex("\\b(?:a|para)\\s+" + Regex.escape(cliente.trim()) + "\\b", RegexOption.IGNORE_CASE), " ").trim()
+        // «a Ana de dos rejas», «a Ana Ruiz 3 rejas»: el nombre llega hasta la preposición o la cantidad.
+        if (frase) t = t.replace(Regex("^(?:a|para)\\s+.+?\\s+(?=(?:de|por|con)\\s|\\d|(?:${NUMEROS.keys.joinToString("|")}|una|uno)\\s)", RegexOption.IGNORE_CASE), "")
         t = t.replace(Regex("^(?:de|por|con|del|para)\\s+", RegexOption.IGNORE_CASE), "").trim()
         val trozos = ArrayList<String>()
         for (p in COSTURA.split(t).map(String::trim).filter(String::isNotEmpty)) {

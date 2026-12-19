@@ -1,6 +1,6 @@
 # Suite: manual de usuario
 
-Versión 2.0.0, para Android, Windows y Linux.
+Versión 2.0.1, para Android, Windows y Linux.
 
 La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia. Un **asistente de IA** las usa por ti para adelantar trabajo: busca un contacto, le prepara la factura y se la manda por correo cuando tú la aceptas. También puedes conectar **tu propio agente de IA**.
 
@@ -51,7 +51,7 @@ Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro 
 | **Navegador** | Navegar con el motor de Firefox | |
 | **Multimedia** | Retocar fotos, audio y vídeo | |
 
-1. Descarga en el móvil los archivos `Suite-2.0.0-android-….apk` que quieras y ábrelos uno a uno.
+1. Descarga en el móvil los archivos `Suite-2.0.1-android-….apk` que quieras y ábrelos uno a uno.
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
 3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
 
@@ -61,7 +61,11 @@ Cada aplicación funciona por su cuenta. Si además instalas **Agente**, la IA t
 
 **Para hacer facturas y mandarlas hablando** hacen falta cuatro: Agente, Contactos, Facturación y Correo.
 
-> **Descárgalas todas de la misma versión de esta página.** Las aplicaciones solo se hablan si llevan la misma firma, para que ninguna ajena pueda leer tus datos.
+> **Descárgalas solo de esta página.** Las aplicaciones solo se hablan si llevan la misma firma, para que ninguna ajena pueda leer tus datos. Desde la 2.0.1 todas llevan la firma definitiva, así que las versiones nuevas se instalan encima sin perder nada y puedes mezclar aplicaciones de versiones distintas.
+
+### Si tienes la 2.0.0
+
+Llevaba una firma provisional y Android no deja instalar la 2.0.1 encima. Solo esta vez: haz una copia de seguridad desde **Agente**, desinstala las aplicaciones, instala las nuevas y recupera la copia. Las cuentas de correo y los archivos de Documentos y Multimedia no van en la copia: guárdalos antes.
 
 ### Si vienes de la versión 1
 
@@ -71,15 +75,15 @@ La 1.0.0 era una sola aplicación, y las nuevas no la sustituyen. Haz en ella un
 
 Windows 10 u 11 de 64 bits. No hace falta instalar Java.
 
-- **Con instalador:** abre `Suite-2.0.0-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
-- **Sin instalar:** descomprime `Suite-2.0.0-windows-x64-portable.zip` y abre `Suite.exe`.
+- **Con instalador:** abre `Suite-2.0.1-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Sin instalar:** descomprime `Suite-2.0.1-windows-x64-portable.zip` y abre `Suite.exe`.
 
 ### Linux
 
 Distribuciones de 64 bits con entorno gráfico.
 
-- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.0-linux-x64.deb`
-- **Otras:** descomprime `Suite-2.0.0-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
+- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.1-linux-x64.deb`
+- **Otras:** descomprime `Suite-2.0.1-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
 
 Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget install ffmpeg` en Windows o `sudo apt install ffmpeg` en Linux.
 
@@ -381,7 +385,7 @@ La misma copia sirve para pasar los datos del móvil al ordenador y al revés. N
 | La descarga del modelo no avanza | Solo usa Wi-Fi. Comprueba la conexión y que haya espacio |
 | El asistente dice que no puede ver mis contactos o facturas | Estás usando un modelo de internet. Usa el del móvil u Ollama |
 | «Para esto hace falta instalar la aplicación…» | Descárgala de la misma página. No hay que configurar nada más |
-| «…no reconoce esta aplicación» | Son de descargas distintas, con otra firma. Instala las dos de la misma versión |
+| «…no reconoce esta aplicación» | Una de las dos es de la 2.0.0 o no viene de la página oficial. Instala las dos desde la página de versiones |
 | «…no contesta» | Ábrela una vez. Si el móvil cierra aplicaciones para ahorrar batería, quítale esa restricción |
 | El asistente se equivoca con encargos largos | Divídelos en pasos, o usa un modelo más grande por Ollama |
 | La IA del móvil va muy lenta | Pulsa **Medir la velocidad**, cierra otras apps y prueba el modelo E2B |
@@ -391,4 +395,4 @@ La misma copia sirve para pasar los datos del móvil al ordenador y al revés. N
 | «La Suite ya está abierta» | Solo puede haber una en el ordenador. Búscala en la barra de tareas |
 | No llegan los avisos en Android | Da permiso de notificaciones y quita a Contactos y Agente de las aplicaciones con batería restringida |
 | La app no arranca bien | Abre **Autochequeo**, pulsa **Copiar el informe** y [cuéntalo en GitHub](https://github.com/JosebaMuro/suite-android/issues) |
-| Android no deja instalar una versión nueva encima | Las dos no están firmadas con la misma clave. Haz una copia de seguridad, desinstala la antigua e instala la nueva |
+| Android no deja instalar una versión nueva encima | La que tienes es de la 2.0.0, con firma provisional. Haz una copia de seguridad, desinstálala e instala la nueva. No volverá a pasar |

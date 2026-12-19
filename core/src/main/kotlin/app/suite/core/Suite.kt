@@ -64,6 +64,8 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
     private val propio = Almacen(File(carpeta, "datos"), marcar = ecosistema)
     val almacen = Reparto(propio, secciones, vecinos)
     val puente = Puente(this)
+    internal val arranque = System.nanoTime()
+    internal val cambios = java.util.concurrent.atomic.AtomicLong().also { c -> almacen.alCambiarLoMio += { c.incrementAndGet() } }
 
     /** Lo que otra aplicación ha pedido enseñar en esta. La pantalla lo recoge y lo borra. */
     @Volatile var pedido: JSONObject? = null
@@ -167,6 +169,7 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     @Synchronized fun arrancarServidor() {
         pararServidor()
+        runCatching { descubrir() } // tras encender el móvil el servidor arranca sin que nadie haya abierto Agente
         val g = general
         servidor = try { Servidor(nucleo, version, g.optInt("puerto", 8765), !g.optBoolean("red")) } catch (_: java.net.BindException) { throw ErrorHerramienta("El puerto ${g.optInt("puerto", 8765)} está ocupado. Cámbialo en Ajustes.") }
     }
@@ -183,6 +186,7 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     /** [tope] limita lo que puede hacer: las rutinas, que van sin nadie delante, se quedan en ESCRIBIR. */
     fun asistente(tope: Riesgo = Riesgo.CONFIRMAR): Asistente {
+        runCatching { descubrir() }
         val g = general
         val local = g.optString("ia", if (plataforma.modeloLocal != null) "local" else "http") == "local" && plataforma.modeloLocal != null
         val m = if (local) plataforma.modeloLocal!! else ModeloHttp(g.optString("ia_url", "http://127.0.0.1:3001/v1"), g.texto("ia_modelo"), plataforma.secretos.leer("ia").orEmpty())

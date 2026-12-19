@@ -175,6 +175,11 @@ class EcosistemaTest {
         assertTrue(hay("documentos_crear") && hay("asistente_recordar") && !hay("facturacion_enviar"))
         m.instalar(Seccion.FACTURACION); assertTrue(hay("facturacion_enviar"))
         m.llamadas.clear(); a.descubrir(); assertTrue(m.llamadas.isEmpty(), "no vuelve a preguntar lo que ya sabe")
+        // Una tabla que no ha cambiado no vuelve a viajar.
+        val f = m[Seccion.FACTURACION]; f.guardar(Tablas.clientes, JSONObject().put("nombre", "Ana"))
+        val v = a.vecinos.pedir(Seccion.FACTURACION, "tabla", JSONObject().put("tabla", "clientes")); assertEquals(1, v.getJSONArray("filas").length())
+        assertFalse(a.vecinos.pedir(Seccion.FACTURACION, "tabla", JSONObject().put("tabla", "clientes").put("version", v.getString("version"))).has("filas"))
+        f.guardar(Tablas.clientes, JSONObject().put("nombre", "Luis")); assertEquals(2, a.vecinos.pedir(Seccion.FACTURACION, "tabla", JSONObject().put("tabla", "clientes").put("version", v.getString("version"))).getJSONArray("filas").length())
         m.quitar(Seccion.DOCUMENTOS); assertFalse(hay("documentos_crear"))
         // Una app nunca hace algo delicado sin que conste que se ha aceptado.
         assertTrue("aceptar" in assertFailsWith<ErrorHerramienta> { a.vecinos.pedir(Seccion.FACTURACION, "ejecutar", JSONObject().put("nombre", "facturacion_emitir").put("datos", JSONObject().put("id", "1"))) }.message!!)
@@ -241,6 +246,8 @@ class EcosistemaTest {
         assertEquals(listOf("2|Rejas|", "1|Montaje|80"), l("Manda a Ana Ruiz una factura por 2 rejas y un montaje de 80 euros"))
         assertEquals(listOf("3|Rejas forjadas|"), l("Factura a Ana Ruiz 3 rejas forjadas y envíasela por correo"))
         assertEquals(listOf("1|Reja forjada|"), l("Prepara y envía a Ana una factura de una reja forjada", "Ana"))
+        assertEquals(listOf("2|Rejas|"), l("Hazle una factura a Ana de dos rejas y mándasela")); assertEquals(listOf("2|Rejas|"), l("hazle una factura a ana de dos rejas", "Ana Ruiz"))
+        assertEquals(listOf("1|Reja forjada|"), l("haz una factura a ana ruiz de 1 reja forjada y mandasela por correo", "Ruiz, Ana"))
         assertEquals(listOf("1|Puerta y marco|300"), l("puerta y marco a 300 €"))
         assertEquals(listOf("1|Barandilla|1250"), l("una barandilla de 1.250 euros más IVA"))
         assertEquals(listOf("1|Barandilla|100"), l("una barandilla a 121 euros iva incluido"))
@@ -258,7 +265,11 @@ class EcosistemaTest {
         var veces = 0
         val a = Asistente(s.nucleo, jefe, ModeloTexto { _, t -> veces++; when { "Resultado" in t -> "Preparada."; "No me preguntes" in t -> """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","encargo":"dos rejas"}}"""; else -> "¿Cuál es el precio de las dos rejas?" } }, 10)
         assertEquals("Preparada.", a.preguntar("Hazle una factura a Ana de dos rejas")); assertEquals(3, veces)
-        assertEquals("605.00", Gestion.totales(m[Seccion.FACTURACION].almacen.listar("ventas").single()).total.toPlainString())
+        assertEquals("605.00", Gestion.totales(m[Seccion.FACTURACION].almacen.listar("ventas").first()).total.toPlainString())
+        // El modelo se deja el montaje; las palabras de la persona lo recuperan.
+        val b = Asistente(s.nucleo, jefe, ModeloTexto { _, t -> if ("Resultado" in t) """{"hecho":"Preparada","id":"x"}""" else """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","encargo":"2 rejas"}}""" }, 10)
+        assertEquals("Preparada", b.preguntar("Manda a Ana Ruiz una factura por 2 rejas y un montaje de 80 euros"))
+        assertEquals("701.80", Gestion.totales(m[Seccion.FACTURACION].almacen.listar("ventas").last()).total.toPlainString())
         assertFalse(a.mensajes.any { "No me preguntes" in it.texto("content") }, "no queda en la conversación")
         // Si insiste, o si no es un encargo, la pregunta llega a la persona.
         assertEquals("¿Qué?", Asistente(s.nucleo, jefe, ModeloTexto { _, _ -> "¿Qué?" }, 10).preguntar("Hazle una factura a Ana de dos rejas"))

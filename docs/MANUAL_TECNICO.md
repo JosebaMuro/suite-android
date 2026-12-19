@@ -1,6 +1,6 @@
 # Suite: manual técnico
 
-Versión 2.0.0. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
+Versión 2.0.1. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
 
 ## Contenido
 
@@ -421,7 +421,8 @@ Decisiones que más ayudan:
 - En reposo los avatares solo se redibujan al parpadear, y no se animan si el sistema lo pide.
 - GeckoView y el modelo de IA no se cargan hasta que se usan.
 
-- En Android, R8 quita de cada aplicación lo que no usa: nueve pesan unos 4 MB.
+- En Android, R8 quita de cada aplicación lo que no usa, y cada una lleva solo su avatar y las bibliotecas que necesita.
+- Una tabla de otra aplicación solo viaja si ha cambiado: cada aplicación lleva la cuenta de sus cambios y contesta con ese número.
 
 En la compilación: los módulos se compilan en paralelo, con caché de Gradle y de configuración; cada cambio cancela la compilación anterior de su rama; los cambios que solo tocan documentos no compilan nada; la prueba en el emulador se hace solo fuera de `main`.
 
@@ -454,14 +455,20 @@ R8 reduce el código, pero no cambia los nombres. JavaMail, LiteRT-LM y las clas
 
 ### Clave de firma
 
-Sin una clave propia, cada compilación de GitHub firma con una de depuración distinta. Las doce de una misma versión sí la comparten, y se hablan. Pero no se pueden mezclar con las de otra versión, ni instalar encima, y desinstalar borra los datos. **Con un ecosistema de varias aplicaciones, la clave propia es lo primero que conviene poner.**
+Desde la 2.0.1 las doce aplicaciones van firmadas con la clave del proyecto. Por eso se actualizan unas encima de otras y se hablan aunque sean de versiones distintas. Su huella SHA-256 es:
 
-```bash
-keytool -genkeypair -keystore suite.jks -alias suite -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 suite.jks
-```
+`AA:E5:3F:73:A2:C5:1D:B4:46:C5:31:D5:6D:BC:96:36:A1:E7:7D:C0:1E:43:A1:EF:4C:06:92:2A:F1:21:81:E0`
 
-En *Settings → Secrets and variables → Actions* del repositorio, guarda el texto como `CLAVE_FIRMA_BASE64` y la contraseña como `CLAVE_FIRMA_PASSWORD`. Conserva el archivo: si se pierde, no se podrá actualizar la app instalada. No lo subas nunca al repositorio.
+Compruébala con `apksigner verify --print-certs archivo.apk`. Un APK con otra huella no es de este proyecto, y las demás aplicaciones no le contestarán.
+
+La clave no está en el repositorio. Quien publica tiene el archivo `suite.jks`, con el alias `suite`, y su contraseña. **Si se pierden, no se podrá actualizar ninguna aplicación instalada**: guárdalos en un gestor de contraseñas y en una copia aparte.
+
+Hay dos formas de firmar:
+
+- **Automática.** En *Settings → Secrets and variables → Actions* del repositorio, guarda el archivo en base64 (`base64 -w0 suite.jks`) como `CLAVE_FIRMA_BASE64` y la contraseña como `CLAVE_FIRMA_PASSWORD`. Desde entonces GitHub firma y publica solo.
+- **A mano.** Sin esos secretos, GitHub firma con una clave de un solo uso y publica la versión como **provisional**. `herramientas/firmar.sh v2.0.2 suite.jks contraseña.txt` descarga los APK, los firma, los sustituye y la marca como definitiva.
+
+Una bifurcación del proyecto necesita su propia clave (`keytool -genkeypair -keystore suite.jks -alias suite -keyalg RSA -keysize 4096 -validity 10000`) y otro nombre de paquete: sus aplicaciones no se mezclan con estas.
 
 ## 18. Pruebas
 
@@ -484,6 +491,7 @@ La prueba corre en GitHub en un emulador de Android 14, en cualquier rama que no
 2. Regenera los PDF de los manuales: `python herramientas/manuales.py`.
 3. Súbelo a una rama y espera a que pase todo, incluido el emulador.
 4. Llévalo a `main`. Al terminar la compilación, GitHub Actions crea la versión con los programas, el código fuente, los manuales y `SHA256SUMS.txt`.
+5. Si la clave no está en los secretos, la versión sale como provisional: fírmala con `herramientas/firmar.sh`.
 
 Si la versión de `VERSION` ya está publicada, no hace nada.
 
@@ -562,7 +570,7 @@ Al emitir, Facturación tiene que descontar existencias en Inventario. En la mis
 | `facturacion_preparar` | Busca al cliente; si no existe, lo crea desde Contactos. Recibe en `encargo` las palabras de la persona («2 rejas y un montaje de 80 euros») y `Encargo` las convierte en líneas con reglas fijas. Completa los precios con Inventario y deja el borrador y su PDF. Ante dos resultados, no elige: los devuelve |
 | `facturacion_enviar` | Emite, si hace falta, y manda el PDF con Correo. Una sola confirmación, con la factura y el correo enteros. Si el correo falla, al repetir no se vuelve a emitir |
 
-Con Gemma 4 E2B en el emulador, cinco formas de pedir una factura dieron 0, 2, 3 y 4 aciertos de 5 según se fue ajustando: pasar el encargo en palabras, no aceptar precios a cero y pedir al modelo una vez que use la herramienta antes de preguntar.
+Con Gemma 4 E2B en el emulador, cinco formas de pedir una factura dieron 0, 2, 3 y 4 aciertos de 5 según se fue ajustando: pasar el encargo en palabras, no aceptar precios a cero y pedir al modelo una vez que use la herramienta antes de preguntar. Desde la 2.0.1, en un encargo se interpretan primero las palabras de la persona, y lo que escriba el modelo solo si aquellas no se entienden.
 
 ### Agente
 

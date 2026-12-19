@@ -158,9 +158,9 @@ class Puente(private val s: Suite) {
         "ejecutar" -> JSONObject().put("r", s.nucleo.directa(d.texto("agente").ifEmpty { "Otra aplicación" }, d.texto("nombre"), d.getJSONObject("datos"), d.optBoolean("confirmada"), d.optString("resumen").ifEmpty { null }))
         "tabla" -> {
             val t = propia(d.texto("tabla"))
-            val fs = Tablas.todas.find { it.id == t }?.let { s.fuente(it).listar() } ?: s.almacen.listar(t)
-            val filas = JSONArray(fs); val v = filas.toString().let { "${it.length}-${it.hashCode()}" }
-            JSONObject().put("version", v).also { if (v != d.texto("version")) it.put("filas", filas) }
+            // La versión es un contador de cambios: si no ha cambiado nada, ni se leen las fichas.
+            val v = "${s.arranque}-${s.cambios.get()}"
+            JSONObject().put("version", v).also { if (v != d.texto("version")) it.put("filas", JSONArray(Tablas.todas.find { x -> x.id == t }?.let { x -> s.fuente(x).listar() } ?: s.almacen.listar(t))) }
         }
         "guardar" -> JSONObject().put("id", s.guardar(Tablas.de(propia(d.texto("tabla"))), d.getJSONObject("ficha")))
         "entregar" -> { s.almacen.recibir(d.texto("clave"), propia(d.texto("tabla")), d.getJSONObject("ficha")); JSONObject() }
