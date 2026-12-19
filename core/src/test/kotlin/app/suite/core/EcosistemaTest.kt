@@ -107,6 +107,10 @@ class EcosistemaTest {
         val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.FACTURACION, Seccion.CORREO) }
         contacto(m, "nombre" to "Ana", "correos" to JSONArray(listOf("ana@ejemplo.es")))
         val id = (m.agente("facturacion_preparar", "cliente" to "Ana", "lineas" to lineas(linea("Reja", "1", "100"))).first as JSONObject).getString("id")
+        (m[Seccion.CORREO].plataforma as PlataformaPrueba).falta = "añade tu cuenta"
+        assertTrue("su propia cuenta" in assertFailsWith<ErrorHerramienta> { m.agente("facturacion_enviar", "id" to id) }.message!!)
+        assertEquals("borrador", m[Seccion.FACTURACION].almacen.leer("ventas", id)!!.getString("estado"), "sin correo no se emite")
+        (m[Seccion.CORREO].plataforma as PlataformaPrueba).falta = null
         m.sinRed = true
         val e = assertFailsWith<ErrorHerramienta> { m.agente("facturacion_enviar", "id" to id) }
         assertTrue("ya tiene su número" in e.message!! && "No hay conexión" in e.message!!)
@@ -239,6 +243,8 @@ class EcosistemaTest {
 }
 
 class PlataformaPrueba : Plataforma {
+    var falta: String? = null
+    override fun falta() = falta
     override val nombre = "Prueba"
     override val secretos = object : Secretos { val m = HashMap<String, String>(); override fun leer(k: String) = m[k]; override fun guardar(k: String, v: String?) { if (v == null) m.remove(k) else m[k] = v } }
     override val imagenes = object : Imagenes { override fun leer(f: File) = Imagen(1, 1, intArrayOf(0)); override fun escribir(i: Imagen, f: File) = f.writeText("") }

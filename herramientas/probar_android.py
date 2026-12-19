@@ -68,6 +68,7 @@ def atras(): sh('input', 'keyevent', '4'); time.sleep(1)
 
 
 def abrir(a, limpia=False):
+    sh('cmd', 'statusbar', 'collapse')  # un gesto de la prueba puede dejar bajadas las notificaciones
     if limpia: sh('am', 'force-stop', 'app.suite.' + a); time.sleep(.5)
     r = sh('am', 'start', '-W', '-n', f'app.suite.{a}/app.suite.MainActivity'); time.sleep(3)
     if a == 'asistente':

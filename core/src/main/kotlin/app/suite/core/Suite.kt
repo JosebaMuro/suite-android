@@ -353,6 +353,13 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     val puedeEscribir: Boolean get() = if (Seccion.CORREO in secciones) cuentas().isNotEmpty() else alcanza(Seccion.CORREO)
 
+    /** Por qué no se puede mandar correo ahora mismo, o null. Se mira antes de hacer nada que no tenga vuelta atrás. */
+    internal fun faltaCorreo(): String? = when {
+        !alcanza(Seccion.CORREO) -> "Para mandarla hace falta instalar la aplicación Correo."
+        if (Seccion.CORREO in secciones) cuentas().isEmpty() else vecinos.pedir(Seccion.CORREO, "estado").texto("falta").isNotEmpty() -> "La persona todavía no ha añadido su propia cuenta en Correo. Tiene que abrir Correo y añadirla. No se ha emitido nada."
+        else -> null
+    }
+
     /** Lo mismo que hace el agente, cuando lo pide la persona desde la pantalla. */
     fun resumenEnvio(venta: String): String = oficina.resumenEnvio(JSONObject().put("id", venta))
     fun enviarVenta(venta: String): String = oficina.enviar(JSONObject().put("id", venta)).texto("hecho")

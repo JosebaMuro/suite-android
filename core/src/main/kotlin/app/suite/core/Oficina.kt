@@ -77,7 +77,7 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
     private fun envio(a: JSONObject): Envio {
         val v = s.almacen.leer("ventas", a.texto("id")) ?: throw ErrorHerramienta("No existe ese documento.")
         val c = s.almacen.leer("clientes", v.texto("cliente")) ?: JSONObject()
-        if (!s.alcanza(Seccion.CORREO)) throw ErrorHerramienta("Para mandarla hace falta instalar la aplicación Correo.")
+        s.faltaCorreo()?.let { throw ErrorHerramienta(it) }
         val para = a.texto("para").ifEmpty { c.texto("correo") }
         if (para.isEmpty()) throw ErrorHerramienta("${c.texto("nombre")} no tiene correo. Pregúntalo.")
         val tipo = v.texto("tipo").lowercase(); val yo = s.empresa.texto("nombre")
