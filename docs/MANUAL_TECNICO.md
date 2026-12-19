@@ -294,7 +294,7 @@ Solo en Android, con **LiteRT-LM 0.20.0**. Es el motor de facturas-ia, en una ve
 Los mínimos de memoria son una estimación prudente, no una medida.
 
 - **Descarga:** la lleva el gestor de Android. Antes se pide a Hugging Face el tamaño y la huella SHA-256 publicados en ese momento, y al terminar se comprueban.
-- **Versión fija:** cada dirección del catálogo apunta a una revisión concreta. En noviembre de 2026, o después, cambiaron el archivo de E2B por un formato que LiteRT-LM 0.18.1 no sabe abrir, y con la dirección genérica la app habría dejado de funcionar. Al subir de versión el motor, hay que probar y actualizar las dos cosas a la vez.
+- **Versión fija:** cada dirección del catálogo apunta a una revisión concreta. A finales de 2026 cambiaron el archivo de E2B por un formato que LiteRT-LM 0.18.1 no sabe abrir, y con la dirección genérica la app habría dejado de funcionar. Al subir de versión el motor, hay que probar y actualizar las dos cosas a la vez.
 - **Acelerador:** GPU y, si falla, CPU. La NPU solo se prueba con modelos compilados para ese chip, que lo llevan en el nombre (`…_Google_Tensor_G5.litertlm`).
 - **Medición:** tres respuestas por acelerador. Se queda con el de mejor mediana.
 
@@ -446,7 +446,7 @@ En *Settings → Secrets and variables → Actions* del repositorio, guarda el t
 | `ArranqueTest` | Autoajuste del motor y autochequeo |
 | `SuiteTest` | Datos, ventas, nóminas, fiscal, contactos, Office, web, imagen, asistente, secretaría y rendimiento |
 | `ReferenciaTest` | Que `docs/HERRAMIENTAS.md` coincide con el código |
-| `herramientas/probar_apk.py` | La app en un Android real o emulado: abre las secciones, crea un agente desde la pantalla y trabaja con él |
+| `herramientas/probar_apk.py` | La app en un Android real o emulado: abre las secciones, crea un agente desde la pantalla y trabaja con él. Con `--raiz`, solo en emulador, edita además una foto y un vídeo; con `--modelo ARCHIVO`, carga el modelo de verdad, le habla y comprueba que consulta la agenda |
 
 Si cambias una herramienta, regenera la referencia: `REGENERAR=1 ./gradlew :core:test`.
 

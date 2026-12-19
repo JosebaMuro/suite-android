@@ -17,4 +17,4 @@ Manuales de usuario y técnico, en PDF y Markdown. `SHA256SUMS.txt` tiene la hue
 - **Las facturas no tienen validez fiscal.** No incluye TicketBAI ni VERI\*FACTU.
 - **Las nóminas y los impuestos son borradores** para revisar con tu asesoría.
 - **El APK va firmado con una clave provisional.** Para instalar la próxima versión habrá que desinstalar esta: haz antes una copia de seguridad en Ajustes.
-- El modelo de IA del móvil no se ha probado en un teléfono real.
+- **La IA del móvil (Gemma 4 E2B) está probada en un emulador, no en un teléfono real.** Gemma 4 E4B, la GPU, la NPU y las llamadas de verdad están sin probar.
