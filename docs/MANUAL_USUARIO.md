@@ -59,6 +59,8 @@ Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget instal
 
 ## 2. La primera vez
 
+![Inicio en el móvil](img/movil-inicio.png) ![Inicio en el ordenador](img/pc-inicio.png)
+
 Al abrir la Suite verás el **autochequeo**, que comprueba en un momento que todo está en orden. Si no hay fallos, continúa solo. Si algo falla, te dice qué es y puedes copiar el informe.
 
 | Comprobación | Qué mira |
@@ -82,6 +84,8 @@ Conviene empezar por dos cosas en **Ajustes**:
 
 ## 3. El asistente
 
+![Conversación con el asistente](img/asistente.png)
+
 Escríbele en el inicio o en **Asistente**, o pulsa **Dictar** en el móvil. Algunos ejemplos:
 
 - «¿Qué tengo hoy?»
@@ -93,9 +97,13 @@ Escríbele en el inicio o en **Asistente**, o pulsa **Dictar** en el móvil. Alg
 
 ### Lo que te pregunta antes
 
+![Una confirmación](img/movil-confirmar.png)
+
 Puede consultar, crear y cambiar cosas por su cuenta. Pero antes de **llamar, enviar, emitir, procesar nóminas o borrar** te enseña exactamente lo que va a hacer y espera a que pulses **Aceptar**. Si no contestas en dos minutos, no lo hace.
 
 ### Elegir el modelo
+
+![Elegir el modelo](img/movil-modelo.png)
 
 En **Ajustes → Asistente**:
 
@@ -131,6 +139,8 @@ En Android, pulsa **Voz: no** en la pantalla del asistente para que lea las resp
 
 ### Contactos
 
+![Contactos](img/pc-contactos.png)
+
 En **Android** son los del teléfono: lo que añadas o cambies aquí aparece también en la agenda, en WhatsApp y al recibir llamadas. Los nuevos se guardan en la cuenta de Google que más contactos tiene; si no hay ninguna, en el propio teléfono. En **Windows y Linux** la Suite lleva su propia agenda.
 
 - **Buscar:** por nombre, teléfono, empresa o cualquier otro dato, sin importar las tildes.
@@ -150,6 +160,8 @@ Con fecha, hora, duración, lugar y con quién. Te avisa 15 minutos antes, o los
 Con fecha, hora de aviso y prioridad. Las atrasadas siguen en el inicio hasta que las marques como hechas.
 
 ## 5. Teléfono
+
+![Marcador](img/movil-telefono.png)
 
 Solo en Android.
 
@@ -212,6 +224,8 @@ Abre un artículo para ver cuánto hay y anotar una **Entrada** o una **Salida**
 
 ## 10. Facturación
 
+![Facturación](img/pc-facturacion.png)
+
 > **Importante.** Las facturas de la Suite son para tu gestión interna y **no tienen validez fiscal**: el PDF lo dice arriba. En España, los programas que emiten facturas tienen que estar adaptados a TicketBAI (País Vasco) o a VERI\*FACTU (territorio común), y la Suite no lo está. Emite la factura oficial con un programa adaptado. Los presupuestos y los albaranes sí puedes usarlos tal cual.
 
 ### De un presupuesto a un cobro
@@ -225,6 +239,8 @@ Abre un artículo para ver cuánto hay y anotar una **Entrada** o una **Salida**
 **Sin cobrar** reúne lo pendiente. Para anular una factura emitida, pulsa **Rectificar**: crea otra en negativo, con su propia numeración. Cada documento emitido queda enlazado con el anterior, y el autochequeo avisa si alguien ha modificado alguno.
 
 ## 11. Fiscal
+
+![Fiscal](img/pc-fiscal.png)
 
 Elige modelo, año y trimestre y verás el borrador, calculado con tus facturas, compras y nóminas.
 
@@ -267,15 +283,17 @@ En Android, las fotos de más de 16 megapíxeles se abren reducidas para que que
 
 ## 15. Conectar un agente de fuera
 
+![Agentes externos](img/movil-agentes.png)
+
 Cualquier agente compatible con **MCP** puede usar la Suite con los permisos que tú le des. También hay una API REST para programas propios.
 
 1. Ve a **Ajustes → Agentes externos** y enciende el **Servidor**.
 2. Si el agente está en otro equipo, activa **Admitir otros equipos de la red**. Hazlo solo en una red de confianza, porque la conexión no va cifrada; fuera de casa, usa una VPN como WireGuard o Tailscale.
 3. Pulsa **Añadir agente**, ponle nombre y elige qué puede hacer en cada sección:
-   - **Nada**
-   - **Leer:** consultar
-   - **Y cambiar:** también crear y modificar
-   - **Y lo delicado:** también llamar, enviar, emitir, procesar y borrar, preguntándote cada vez
+    - **Nada**
+    - **Leer:** consultar
+    - **Y cambiar:** también crear y modificar
+    - **Y lo delicado:** también llamar, enviar, emitir, procesar y borrar, preguntándote cada vez
 4. Marca **Su modelo funciona en mis equipos** solo si es verdad. Sin eso no ve las secciones sensibles.
 5. Copia la configuración. La clave no se vuelve a enseñar; si la pierdes, quita el agente y crea otro.
 
