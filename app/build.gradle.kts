@@ -77,7 +77,7 @@ android {
     }
     // Agente enseña todos los avatares; las demás, solo el suyo.
     sourceSets["asistente"].assets.srcDir(rootProject.file("avatares"))
-    piezas.keys.filter { it != "asistente" }.forEach { sourceSets[it].assets.srcDir(layout.buildDirectory.dir("avatares/$it")) }
+    piezas.keys.filter { it != "asistente" }.forEach { sourceSets[it].assets.srcDir(file("build/avatares/$it")) }
     androidResources { ignoreAssetsPattern = "!animations:!avatar.webp:!avatar.json" }
     lint { checkReleaseBuilds = false }
 }
