@@ -6,6 +6,7 @@ pluginManagement {
     }
     plugins {
         id("com.android.application") version "9.3.2"
+        id("com.android.library") version "9.3.2"
         id("org.jetbrains.kotlin.jvm") version "2.4.0"
         id("org.jetbrains.kotlin.plugin.compose") version "2.4.0"
         id("org.jetbrains.compose") version "1.11.1"
@@ -21,5 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "suite-android"
 include(":core", ":escritorio")
-// La app Android solo se configura donde está el SDK (GitHub Actions o Android Studio).
-if (System.getenv("ANDROID_HOME") != null || file("local.properties").exists()) include(":app")
+// Lo de Android solo se configura donde está el SDK (GitHub Actions o Android Studio).
+if (System.getenv("ANDROID_HOME") != null || file("local.properties").exists()) include(":comun", ":app")

@@ -67,6 +67,8 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     /** Lo que otra aplicación ha pedido enseñar en esta. La pantalla lo recoge y lo borra. */
     @Volatile var pedido: JSONObject? = null
+        set(v) { field = v; if (v != null) alPedir.forEach { it() } }
+    val alPedir = CopyOnWriteArrayList<() -> Unit>()
 
     fun tiene(s: Seccion) = s in secciones
     fun alcanza(s: Seccion) = s in secciones || s in vecinos.instaladas()
@@ -342,6 +344,13 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
 
     /** Usa una herramienta propia o de otra aplicación como parte de algo que la persona ya ha aceptado. */
     private fun usar(s: Seccion, nombre: String, a: JSONObject): Any = if (s in secciones) nucleo.directa("Suite", nombre, a, true) else vecinos.pedir(s, "ejecutar", JSONObject().put("nombre", nombre).put("datos", a).put("confirmada", true)).get("r")
+
+    val puedeEscribir: Boolean get() = if (Seccion.CORREO in secciones) cuentas().isNotEmpty() else alcanza(Seccion.CORREO)
+
+    /** Lo mismo que hace el agente, cuando lo pide la persona desde la pantalla. */
+    fun resumenEnvio(venta: String): String = oficina.resumenEnvio(JSONObject().put("id", venta))
+    fun enviarVenta(venta: String): String = oficina.enviar(JSONObject().put("id", venta)).texto("hecho")
+    fun clienteDesde(contacto: JSONObject): String = guardar(Tablas.clientes, oficina.clienteDe(contacto))
 
     private fun ensenar(hecho: String, url: String): JSONObject = JSONObject().put("hecho", hecho).also { if (Puente.pidiendo) it.put("abrir", url) else plataforma.abrirWeb(url) }
 

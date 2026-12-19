@@ -14,7 +14,7 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
         throw ErrorHerramienta("Hay varios ${t.plural} que coinciden con «$texto»: ${l.take(6).joinToString { "${t.titulo(it)} (${t.resumen(it)}${if (t.id == "clientes") ", id ${it.texto("id")}" else ""})" }}. Pregunta cuál es.")
     }
 
-    private fun clienteDe(contacto: JSONObject): JSONObject {
+    fun clienteDe(contacto: JSONObject): JSONObject {
         val persona = Tablas.contactos.titulo(contacto)
         val empresa = contacto.texto("empresa")
         fun primero(k: String) = contacto.textos(k).firstOrNull()?.let { Contactos.partes(it).second }.orEmpty()

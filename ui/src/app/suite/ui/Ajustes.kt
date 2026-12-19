@@ -41,12 +41,15 @@ fun Ajustes(v: Vista, nav: Navegacion) {
     val s = v.suite
     androidx.compose.foundation.lazy.LazyColumn {
         item {
-            Fila("Asistente", "Qué modelo usa: ${if (s.general.optString("ia", "local") == "local" && v.modeloLocal != null) "el local" else s.general.optString("ia_url", "FreeLLMAPI")}") { nav.abrir("Modelo del asistente") { AjustesIA(v, nav) } }
-            Fila("Agentes externos", if (s.puerto == null) "Servidor apagado" else "Servidor encendido, ${s.nucleo.agentes.size} agentes") { nav.abrir("Agentes externos") { Agentes(v, nav) } }
-            Fila("Tu empresa", s.empresa.t("nombre").ifEmpty { "Datos para facturas, nóminas e impuestos" }) { nav.abrir("Tu empresa") { Empresa(v, nav) } }
-            Fila("Copias de seguridad", "Cifradas con contraseña") { nav.abrir("Copias de seguridad") { PantallaCopias(v) } }
+            val agente = s.tiene(Seccion.ASISTENTE)
+            if (agente) Fila("Asistente", "Qué modelo usa: ${if (s.general.optString("ia", "local") == "local" && v.modeloLocal != null) "el local" else s.general.optString("ia_url", "FreeLLMAPI")}") { nav.abrir("Modelo del asistente") { AjustesIA(v, nav) } }
+            if (agente) Fila("Agentes externos", if (s.puerto == null) "Servidor apagado" else "Servidor encendido, ${s.nucleo.agentes.size} agentes") { nav.abrir("Agentes externos") { Agentes(v, nav) } }
+            if (s.usaEmpresa) Fila("Tu empresa", s.empresa.t("nombre").ifEmpty { "Datos para facturas, nóminas e impuestos" }) { nav.abrir("Tu empresa") { Empresa(v, nav) } }
+            if (s.ecosistema && !agente && !s.tiene(Seccion.DOCUMENTOS) && !s.tiene(Seccion.MULTIMEDIA)) Fila("Archivos creados", "Los que guarda esta aplicación") { nav.abrir("Archivos creados") { Creados(v, nav) } }
+            if (s.ecosistema && !agente) Fila("Agente", if (s.alcanza(Seccion.ASISTENTE)) "Abrir el asistente, que trabaja con todas tus aplicaciones" else "Instálalo para que una IA te ayude con esta y las demás") { if (s.alcanza(Seccion.ASISTENTE)) irA(v, nav, Seccion.ASISTENTE) }
+            Fila("Copias de seguridad", if (s.ecosistema && agente) "De todas las aplicaciones, cifradas con contraseña" else "Cifradas con contraseña") { nav.abrir("Copias de seguridad") { PantallaCopias(v) } }
             Fila("Autochequeo", "Estado de la app") { nav.abrir(Ruta.Chequeo) }
-            Column(Modifier.padding(20.dp)) { Nota("Suite ${s.version} para ${s.plataforma.nombre}. Software libre con licencia MIT.") }
+            Column(Modifier.padding(20.dp)) { Nota("${s.secciones.singleOrNull()?.titulo ?: "Suite"} ${s.version} para ${s.plataforma.nombre}. Software libre con licencia MIT.") }
         }
     }
 }
@@ -64,13 +67,14 @@ private fun Empresa(v: Vista, nav: Navegacion) {
     var terr by remember { mutableStateOf(s.territorio) }
     val t = rememberTarea()
     Pagina {
+        if (s.ecosistema) Nota("Se comparten con Facturación, Nóminas, Fiscal y Agente.")
         CAMPOS.forEach { k -> Entrada(c[k.id]!!, { c[k.id] = it }, k.etiqueta) }
         Text("Hacienda", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Fiscal.territorios.forEach { x -> FilterChip(terr == x, { terr = x }, { Text(x) }) } }
         Estado(t)
         Button({ t.hacer({
             CAMPOS.forEach { k -> c[k.id]!!.takeIf(String::isNotBlank)?.let { x -> k.comprobar?.invoke(x)?.let { throw ErrorHerramienta("${k.etiqueta}: $it") } } }
-            s.empresa = JSONObject().also { o -> c.forEach { (k, x) -> o.put(k, x.trim()) } }; s.general = s.general.put("territorio", terr)
+            s.empresa = JSONObject().also { o -> c.forEach { (k, x) -> o.put(k, x.trim()) } }.put("territorio", terr)
         }) { nav.atras() } }) { Text("Guardar") }
     }
 }
@@ -182,11 +186,11 @@ private fun PantallaCopias(v: Vista) {
     var traida by remember { mutableStateOf<File?>(null) }
     val t = rememberTarea()
     Pagina {
-        Nota("La copia lleva tus datos: citas, tareas, clientes, proveedores, inventario, facturas, empleados, memoria y ajustes. No lleva los archivos de Documentos y Multimedia ni las contraseñas del correo" + if (s.plataforma.contactos != null) ", y los contactos siguen en el teléfono." else ".")
+        Nota((if (!s.ecosistema) "La copia lleva tus datos: citas, tareas, clientes, proveedores, inventario, facturas, empleados, memoria y ajustes." else if (s.tiene(Seccion.ASISTENTE)) "La copia lleva los datos de todas las aplicaciones instaladas: ${s.vecinos.instaladas().sorted().joinToString { it.titulo }.ifEmpty { "ahora mismo, solo Agente" }}." else "La copia lleva solo los datos de esta aplicación. Desde Agente puedes hacer una de todas.") + " No lleva los archivos ni las contraseñas del correo" + if (s.alcanza(Seccion.CONTACTOS) && (s.ecosistema || s.plataforma.contactos != null)) ", y los contactos siguen en el teléfono." else ".")
         Entrada(c, { c = it }, "Contraseña de la copia", clave = true, ayuda = "Al menos 8 caracteres. Sin ella no se puede recuperar nada")
         Button({ t.hacer({ s.escribir("Copia Suite ${LocalDate.now()}.suite", s.copia(c)) }) { v.exportar(it) } }, enabled = c.length >= 8 && !t.ocupado) { Text("Hacer copia") }
         OutlinedButton({ v.importar(File(s.carpeta, "entrada")) { traida = it.firstOrNull() } }, enabled = c.isNotEmpty() && !t.ocupado) { Text("Recuperar una copia") }
         Estado(t)
     }
-    traida?.let { f -> Confirmar("¿Recuperar esta copia?", "Sustituye todos los datos actuales. Los de ahora quedan en datos-anteriores.jsonl.", "Recuperar", { traida = null }) { t.hacer({ try { s.restaurar(f.readBytes(), c) } finally { f.delete() } }) { t.mensaje = "Copia recuperada" } } }
+    traida?.let { f -> Confirmar("¿Recuperar esta copia?", "Sustituye los datos actuales de cada aplicación que esté en la copia. Los de ahora quedan en datos-anteriores.jsonl.", "Recuperar", { traida = null }) { t.hacer({ try { s.restaurar(f.readBytes(), c) } finally { f.delete() } }) { f2 -> t.mensaje = "Copia recuperada." + if (f2.isEmpty()) "" else " Faltan los datos de ${f2.joinToString { it.titulo }}: instala esas aplicaciones y vuelve a recuperarla." } } }
 }

@@ -65,10 +65,14 @@ class Reparto(private val propio: Almacen, private val mias: Set<Seccion>, priva
     private class Copia(val version: String, val filas: Map<String, JSONObject>, val momento: Long)
     private val copias = ConcurrentHashMap<String, Copia>()
 
-    val alCambiar get() = propio.alCambiar
+    val alCambiar = CopyOnWriteArrayList<() -> Unit>()
+
+    /** Solo los cambios hechos aquí: son los que hay que contar a las vecinas. Si se contaran también los de fuera, no acabarían nunca. */
+    val alCambiarLoMio get() = propio.alCambiar
     val danadas get() = propio.danadas
 
     init {
+        propio.alCambiar += { alCambiar.forEach { it() } }
         vecinos.alCambiar += { s ->
             copias.keys.removeIf { Tablas.duena(it) == s }
             alCambiar.forEach { it() }

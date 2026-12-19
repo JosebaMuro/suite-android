@@ -9,3 +9,4 @@ local.properties
 *.keystore
 firma/
 __pycache__/
+herramientas/prueba_android/res/raw/

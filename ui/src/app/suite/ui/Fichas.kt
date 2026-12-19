@@ -181,7 +181,7 @@ private fun Lineas(s: Suite, l: MutableList<JSONObject>) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ l += JSONObject().put("concepto", "").put("cantidad", "1").put("precio", "").put("descuento", "0").put("iva", "21") }) { Text("Línea libre") }
-        OutlinedButton({ eligiendo = true }) { Text("Del inventario") }
+        if (s.alcanza(app.suite.core.Seccion.INVENTARIO)) OutlinedButton({ eligiendo = true }) { Text("Del inventario") }
     }
     if (eligiendo) Elegir(s, Tablas.articulos, { eligiendo = false }) { a -> l += JSONObject().put("concepto", a.t("nombre")).put("cantidad", "1").put("precio", a.t("precio").ifEmpty { "0" }).put("descuento", "0").put("iva", a.t("iva").ifEmpty { "21" }).put("articulo", a.t("id")) }
 }
