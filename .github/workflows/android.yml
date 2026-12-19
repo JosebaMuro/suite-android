@@ -78,7 +78,7 @@ jobs:
           V=$(cat VERSION); mkdir salida; B=escritorio/build/compose/binaries/main
           if [ ${{ matrix.nombre }} = linux ]; then
             cp $B/deb/*.deb "salida/Suite-$V-linux-x64.deb"
-            tar -C $B/app -czf "salida/Suite-$V-linux-x64-portable.tar.gz" suite
+            tar -C $B/app -czf "salida/Suite-$V-linux-x64-portable.tar.gz" Suite
           else
             cp $B/msi/*.msi "salida/Suite-$V-windows-x64.msi"
             (cd $B/app && 7z a -tzip -mx=7 "$GITHUB_WORKSPACE/salida/Suite-$V-windows-x64-portable.zip" Suite > /dev/null)
@@ -89,8 +89,8 @@ jobs:
           export SUITE_CARPETA="$RUNNER_TEMP/prueba"
           if [ ${{ matrix.nombre }} = linux ]; then
             sudo apt-get install -y xvfb libgl1 > /dev/null
-            escritorio/build/compose/binaries/main/app/suite/bin/suite --chequeo
-            xvfb-run -a timeout 25 escritorio/build/compose/binaries/main/app/suite/bin/suite > ventana.log 2>&1 || r=$?
+            escritorio/build/compose/binaries/main/app/Suite/bin/Suite --chequeo
+            xvfb-run -a timeout 25 escritorio/build/compose/binaries/main/app/Suite/bin/Suite > ventana.log 2>&1 || r=$?
             cat ventana.log; [ "${r:-0}" = 124 ] # sigue abierta: no se ha cerrado por un error
           else
             # En Windows no tiene consola: se mira cómo termina.
@@ -101,7 +101,7 @@ jobs:
       - name: Capturas de las pantallas
         if: matrix.nombre == 'linux' && github.ref != 'refs/heads/main'
         run: |
-          escritorio/build/compose/binaries/main/app/suite/bin/suite --capturas capturas
+          escritorio/build/compose/binaries/main/app/Suite/bin/Suite --capturas capturas
           python3 herramientas/volcar.py capturas
 
   emulador:
@@ -115,6 +115,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :app:assembleRelease -Pabi=x86_64 --console=plain
+      - run: sudo apt-get install -y imagemagick > /dev/null
       - name: Permitir la aceleración
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
