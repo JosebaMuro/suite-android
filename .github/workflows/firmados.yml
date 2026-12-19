@@ -1,0 +1,29 @@
+name: Publicar los APK firmados
+
+# Cuando la clave de firma no está en los secretos, herramientas/firmar.sh firma los APK fuera de GitHub y los
+# deja en la rama «firmados». Aquí se comprueba que llevan la firma del proyecto y se ponen en su versión.
+on:
+  push:
+    branches: [firmados]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(cat VERSION); H=$(cat HUELLA_FIRMA); cd firmados
+          A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          [ "$(ls *.apk | wc -l)" = 12 ]
+          for a in *.apk; do
+            $A/apksigner verify --print-certs "$a" | grep -qi "SHA-256 digest: $H" || { echo "::error::$a no lleva la firma del proyecto"; exit 1; }
+            $A/aapt2 dump badging "$a" | grep -q "versionName='$V'" || { echo "::error::$a no es de la versión $V"; exit 1; }
+          done
+          grep -E '\.apk$' SHA256SUMS.txt | sha256sum -c -
+          gh release upload "v$V" *.apk SHA256SUMS.txt --clobber
+          gh release edit "v$V" --prerelease=false --latest
+          gh release view "v$V" --json isPrerelease,url

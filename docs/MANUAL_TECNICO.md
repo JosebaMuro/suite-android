@@ -475,7 +475,7 @@ La clave no está en el repositorio. Quien publica tiene el archivo `suite.jks`,
 Hay dos formas de firmar:
 
 - **Automática.** En *Settings → Secrets and variables → Actions* del repositorio, guarda el archivo en base64 (`base64 -w0 suite.jks`) como `CLAVE_FIRMA_BASE64` y la contraseña como `CLAVE_FIRMA_PASSWORD`. Desde entonces GitHub firma y publica solo.
-- **A mano.** Sin esos secretos, GitHub firma con una clave de un solo uso y publica la versión como **provisional**. `herramientas/firmar.sh v2.0.2 suite.jks contraseña.txt` descarga los APK, los firma, los sustituye y la marca como definitiva.
+- **A mano.** Sin esos secretos, GitHub firma con una clave de un solo uso y publica la versión como **provisional**. `herramientas/firmar.sh v2.0.2 suite.jks contraseña.txt` descarga los APK, los firma y los deja en la rama `firmados`. Allí, GitHub comprueba que llevan la huella de `HUELLA_FIRMA`, los pone en la versión y la marca como definitiva. Después se borra la rama.
 
 Una bifurcación del proyecto necesita su propia clave (`keytool -genkeypair -keystore suite.jks -alias suite -keyalg RSA -keysize 4096 -validity 10000`) y otro nombre de paquete: sus aplicaciones no se mezclan con estas.
 

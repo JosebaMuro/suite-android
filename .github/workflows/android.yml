@@ -2,7 +2,7 @@ name: Compilar
 
 on:
   push:
-    branches: ["**"]
+    branches-ignore: [firmados]
     paths-ignore: ["docs/**", "**.md"]
   pull_request:
   workflow_dispatch:
