@@ -188,7 +188,7 @@ La respuesta es `{"resultado": …}` o `{"error": "…"}`.
 **Modelos.** Todos cumplen `ModeloIA`:
 
 - `ModeloHttp`: cualquier servidor compatible con OpenAI (`/v1/chat/completions`). Manda `X-Session-Id` para que FreeLLMAPI mantenga el mismo modelo durante la charla.
-- `ModeloTexto`: para el modelo del móvil, que solo recibe texto. Le describe las herramientas en una línea cada una y entiende la respuesta `{"herramienta": …, "datos": …}`.
+- `ModeloTexto`: para el modelo del móvil, que solo recibe texto. Le describe las herramientas en una línea cada una y entiende la respuesta `{"herramienta": …, "datos": …}`. Quita los huecos que los modelos pequeños rellenan con «[por definir]»; si aun así el JSON no vale, se lo devuelve para que lo repita, sin enseñárselo a la persona.
 
 **Selección de herramientas.** Mandar las cerca de cien herramientas en cada paso gastaría miles de tokens. `Asistente.elegir` puntúa cada una según las palabras de la pregunta, las de las preguntas recientes y lo ya usado, y manda 10 al modelo local o 24 al de red. Las palabras que aparecen en muchas herramientas pesan menos, unas pocas equivalencias («manda», «cuántas quedan», «el IVA») acercan el habla a los nombres, y ninguna sección ocupa más de un tercio del sitio: un encargo suele tocar varias.
 

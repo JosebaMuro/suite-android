@@ -207,6 +207,26 @@ class EcosistemaTest {
         assertFailsWith<ErrorHerramienta> { m[Seccion.ASISTENTE].copia("una clave larga") }
     }
 
+    @Test fun `entiende a un modelo pequeno que escribe mal los datos`() {
+        val m = Movil().apply { instalar(Seccion.ASISTENTE, Seccion.CONTACTOS, Seccion.FACTURACION, Seccion.INVENTARIO, Seccion.CORREO) }
+        contacto(m, "nombre" to "Ana", "apellidos" to "Ruiz", "correos" to JSONArray(listOf("ana@ejemplo.es")))
+        m[Seccion.INVENTARIO].guardar(Tablas.articulos, JSONObject().put("nombre", "Reja forjada").put("precio", "250"))
+        val s = m[Seccion.ASISTENTE]; s.descubrir()
+        s.alCambiarPendientes += { s.pendientes.forEach { it.responder(true) } }
+        // Respuestas reales de Gemma 4 E2B en el emulador: comillas sin cerrar, huecos y otros nombres.
+        val dice = ArrayDeque(listOf(
+            """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","tipo":"factura","fecha":"2026-12-19","vence":"[Fecha a definir]","nota":"1 reja forjada","lineas":[{"descripcion":"1 reja forjada","cantidad":1,"precio":"[Precio a definir]}]}<tool_call|>""",
+            """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","lineas":[{"descripcion":"2 rejas forjadas","cantidad":2,"precio":"[Precio a definir]"}]}}<tool_call|>""",
+        ))
+        var visto = ""
+        val modelo = ModeloTexto { i, t -> visto = i; dice.removeFirstOrNull() ?: if ("enviada" in t) "Hecho." else """{"herramienta":"facturacion_enviar","datos":{"id":"${Regex("\"id\":\"(\\w+)\"").find(t)!!.groupValues[1]}"}}""" }
+        val r = Asistente(s.nucleo, Agente("a", "", true, Seccion.entries.associateWith { Riesgo.CONFIRMAR }), modelo, 10).preguntar("Hazle una factura a Ana Ruiz de 2 rejas y mándasela por correo")
+        assertEquals("Hecho.", r); assertTrue("lineas*=[{concepto" in visto, visto)
+        val v = m[Seccion.FACTURACION].almacen.listar("ventas").first { it.texto("estado") == "emitido" }
+        assertEquals("Reja forjada", v.getJSONArray("lineas").getJSONObject(0).getString("concepto")); assertEquals(Dec("605.00"), Gestion.totales(v).total)
+        assertEquals(1, m.correos.size)
+    }
+
     @Test fun `el asistente ve las herramientas que encadenan el trabajo`() {
         val m = Movil().apply { instalar(*Seccion.entries.toTypedArray()) }
         val s = m[Seccion.ASISTENTE]; s.descubrir()

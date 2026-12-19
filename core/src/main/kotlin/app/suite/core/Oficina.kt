@@ -23,7 +23,7 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
     }
 
     fun preparar(a: JSONObject, fecha: String): JSONObject {
-        val quien = a.texto("cliente").trim()
+        val quien = a.texto("cliente").trim().removePrefix("a ")
         if (quien.isEmpty()) throw ErrorHerramienta("Di para quién es.")
         // Primero las líneas: si algo falla, que no quede un cliente creado a medias.
         val lineas = lineas(a.optJSONArray("lineas") ?: throw ErrorHerramienta("Las líneas tienen que ser una lista."))
@@ -45,17 +45,30 @@ class Oficina(private val s: Suite, private val usar: (Seccion, String, JSONObje
             .put("pdf", s.ref(s.pdfVenta(id))).put("faltan", JSONArray(faltan(c))).put("siguiente", "Para emitirla y mandarla por correo usa facturacion_enviar con id $id.")
     }
 
-    /** Completa con el inventario las líneas que no llevan precio. */
+    /** Completa con el inventario las líneas que no llevan precio. Admite otros nombres habituales para los campos. */
     private fun lineas(l: JSONArray): JSONArray = JSONArray(l.objetos().map { x ->
-        val n = Almacen.copia(x)
-        if (n.texto("precio").isBlank()) {
-            val art = (if (s.alcanza(Seccion.INVENTARIO)) n.texto("articulo").ifEmpty { null }?.let { s.almacen.leer("articulos", it) } ?: una(Tablas.articulos, n.texto("concepto")) else null)
+        val n = JSONObject()
+        fun poner(k: String, vararg de: String) { (listOf(k) + de).map(x::texto).firstOrNull(String::isNotBlank)?.let { n.put(k, it.trim()) } }
+        poner("concepto", "descripcion", "nombre", "producto", "servicio"); poner("cantidad", "unidades"); poner("precio", "precio_unitario", "importe"); poner("iva"); poner("descuento"); poner("articulo")
+        // «2 rejas» con cantidad 2 es una reja, no un artículo que se llame «2 rejas».
+        Regex("(\\d+)\\s*(?:x|uds?\\.?|unidades de)?\\s+(.+)").matchEntire(n.texto("concepto"))?.let { m -> if (n.texto("cantidad").let { it.isEmpty() || Formato.numero(it)?.compareTo(Dec(m.groupValues[1])) == 0 }) n.put("cantidad", m.groupValues[1]).put("concepto", m.groupValues[2]) }
+        if (n.texto("concepto").isEmpty()) throw ErrorHerramienta("Cada línea necesita un concepto: {\"concepto\":\"…\",\"cantidad\":\"1\",\"precio\":\"…\"}.")
+        val precio = n.texto("precio")
+        if (precio.any(Char::isDigit)) Formato.numero(precio.replace(Regex("(?i)\\s*euros?"), ""))?.let { n.put("precio", it.toPlainString()) } ?: throw ErrorHerramienta("«$precio» no es un precio.")
+        else {
+            val art = if (s.alcanza(Seccion.INVENTARIO)) n.texto("articulo").ifEmpty { null }?.let { s.almacen.leer("articulos", it) } ?: articulo(n.texto("concepto")) else null
             if (art == null || art.texto("precio").isEmpty()) throw ErrorHerramienta("Falta el precio de «${n.texto("concepto")}», y no está en Inventario. Pregúntalo.")
             n.put("articulo", art.texto("id")).put("concepto", art.texto("nombre")).put("precio", art.texto("precio"))
             if (n.texto("iva").isBlank() && art.has("iva")) n.put("iva", art.texto("iva"))
         }
         n
     })
+
+    /** El artículo que se parece a lo que se ha dicho, también en plural: «rejas forjadas» es «Reja forjada». */
+    private fun articulo(t: String): JSONObject? {
+        fun sin(fin: String) = t.split(' ').joinToString(" ") { if (it.length > 3 && it.endsWith(fin)) it.dropLast(fin.length) else it }
+        return listOf(t, sin("s"), sin("es")).distinct().firstNotNullOfOrNull { una(Tablas.articulos, it) }
+    }
 
     private fun faltan(c: JSONObject) = listOf("nif" to "NIF", "direccion" to "dirección", "correo" to "correo").filter { c.texto(it.first).isEmpty() }.map { it.second }
 

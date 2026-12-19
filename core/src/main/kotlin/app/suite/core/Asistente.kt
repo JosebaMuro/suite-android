@@ -53,18 +53,31 @@ class ModeloTexto(private val generar: (instrucciones: String, texto: String) ->
     override fun responder(mensajes: List<JSONObject>, herramientas: List<Herramienta>): JSONObject {
         val sis = mensajes.first().texto("content") + if (herramientas.isEmpty()) "" else "\n\nPuedes usar estas herramientas:\n" + herramientas.joinToString("\n") { h ->
             val p = h.esquema.optJSONObject("properties"); val ob = h.esquema.textos("required")
-            "- ${h.nombre}(${p?.keys()?.asSequence()?.joinToString { if (it in ob) "$it*" else it }.orEmpty()}): ${h.descripcion}"
-        } + "\nPara usar una, responde solo con {\"herramienta\":\"nombre\",\"datos\":{…}}. Los datos con * son obligatorios. Si ya sabes la respuesta, escríbela normal."
+            "- ${h.nombre}(${p?.keys()?.asSequence()?.joinToString { (if (it in ob) "$it*" else it) + forma(p.optJSONObject(it)) }.orEmpty()}): ${h.descripcion}"
+        } + "\nPara usar una, responde solo con {\"herramienta\":\"nombre\",\"datos\":{…}}. Los datos con * son obligatorios. Los que no sepas, no los pongas: nunca escribas algo como [por definir]. Si ya sabes la respuesta, escríbela normal."
         val t = mensajes.drop(1).takeLast(8).joinToString("\n\n") { m ->
             when (m.texto("role")) { "user" -> "Persona: ${m.texto("content")}"; "tool" -> "Resultado: ${m.texto("content").take(1500)}"; else -> "Tú: ${m.texto("content").ifEmpty { m.optJSONArray("tool_calls")?.optJSONObject(0)?.optJSONObject("function")?.let { "{\"herramienta\":\"${it.texto("name")}\",\"datos\":${it.texto("arguments")}}" }.orEmpty() }}" }
         } + "\n\nTú:"
         val r = generar(sis, t).trim()
-        val i = r.indexOf("{\"herramienta\"").let { if (it >= 0) it else Regex("\\{\\s*\"herramienta\"").find(r)?.range?.first ?: -1 }
-        if (i >= 0) runCatching { JSONObject(r.substring(i)) }.getOrNull()?.let { o ->
+        LLAMADA.find(r)?.let { m ->
+            val t = limpiar(r.substring(m.range.first))
+            val o = runCatching { JSONObject(t) }.getOrNull()
+            // Si no se entiende, la herramienta contesta con el error y el modelo lo vuelve a intentar. A la persona no se le enseña.
             return JSONObject().put("role", "assistant").put("content", "").put("tool_calls", JSONArray().put(JSONObject().put("id", "l${mensajes.size}").put("type", "function")
-                .put("function", JSONObject().put("name", o.texto("herramienta")).put("arguments", (o.optJSONObject("datos") ?: JSONObject()).toString()))))
+                .put("function", JSONObject().put("name", m.groupValues[1]).put("arguments", if (o == null) t else (o.optJSONObject("datos") ?: JSONObject()).toString()))))
         }
         return JSONObject().put("role", "assistant").put("content", r)
+    }
+
+    private companion object {
+        val LLAMADA = Regex("\\{\\s*\"herramienta\"\\s*:\\s*\"([a-z0-9_]+)\"")
+        val HUECO = Regex("\"\\s*[\\[<][^\"\\]>{}]*[\\]>]\\s*\"?")
+
+        /** Los modelos pequeños rellenan lo que no saben con «[por definir]», a veces sin cerrar las comillas, y dejan marcas al final. */
+        fun limpiar(t: String): String = HUECO.replace(t, "\"\"").let { x -> x.take(x.lastIndexOf('}') + 1) }
+
+        /** De las listas se enseña también qué lleva cada elemento: si no, se lo inventan. */
+        fun forma(p: JSONObject?): String = p?.optJSONObject("items")?.optJSONObject("properties")?.let { o -> "=[{" + o.keys().asSequence().joinToString() + "}]" }.orEmpty()
     }
 }
 
@@ -95,7 +108,7 @@ class Asistente(private val nucleo: Nucleo, private val agente: Agente, private 
                     val s = try {
                         val args = f.opt("arguments").let { if (it is JSONObject) it else JSONObject(it?.toString().orEmpty().ifBlank { "{}" }) }
                         nucleo.ejecutar(agente, f.texto("name"), args).toString().replace("\\/", "/")
-                    } catch (e: ErrorHerramienta) { "Error: ${e.message}" } catch (_: JSONException) { "Error: los datos no son un JSON válido." }
+                    } catch (e: ErrorHerramienta) { "Error: ${e.message}" } catch (_: JSONException) { "Error: los datos no son un JSON válido. Repite la llamada con el JSON completo y bien cerrado." }
                     mensajes += JSONObject().put("role", "tool").put("tool_call_id", u.texto("id")).put("content", s.take(12_000))
                 }
             }
