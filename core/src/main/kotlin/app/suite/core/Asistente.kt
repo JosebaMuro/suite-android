@@ -111,8 +111,11 @@ class Asistente(private val nucleo: Nucleo, private val agente: Agente, private 
             repeat(PASOS) {
                 var r = modelo.responder(listOf(sis) + recientes(), hs)
                 if (empujon && r.optJSONArray("tool_calls") == null && '?' in r.texto("content")) {
-                    val aviso2 = JSONObject().put("role", "user").put("content", "No me preguntes todavía. Usa ya facturacion_preparar, con el nombre en cliente y esto en encargo: «$texto». Ella busca el correo en Contactos y el precio en Inventario, y si falta algo te lo dice.")
-                    r = modelo.responder(listOf(sis) + recientes() + r + aviso2, hs)
+                    // Si la frase dice para quién y qué, se prepara sin más: la herramienta ya avisa si de verdad falta algo.
+                    val quien = Encargo.cliente(texto)
+                    r = if (quien != null) JSONObject().put("role", "assistant").put("content", "").put("tool_calls", JSONArray().put(JSONObject().put("id", "e${mensajes.size}").put("type", "function")
+                        .put("function", JSONObject().put("name", "facturacion_preparar").put("arguments", JSONObject().put("cliente", quien).put("encargo", texto).toString()))))
+                    else modelo.responder(listOf(sis) + recientes() + r + JSONObject().put("role", "user").put("content", "No me preguntes todavía. Usa ya facturacion_preparar, con el nombre en cliente y esto en encargo: «$texto». Ella busca el correo en Contactos y el precio en Inventario, y si falta algo te lo dice."), hs)
                 }
                 empujon = false
                 if (r.texto("role").isEmpty()) r.put("role", "assistant")

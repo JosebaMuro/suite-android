@@ -42,6 +42,13 @@ object Encargo {
         return JSONArray(trozos.map(::linea))
     }
 
+    private const val DOC = "(?:factura|presupuesto|albar[aá]n)"
+    private val ANTES = Regex("\\b(?:a|para)\\s+(.+?)\\s+(?:una?|el|la|otra)\\s+$DOC\\b", RegexOption.IGNORE_CASE)
+    private val DESPUES by lazy { Regex("\\b$DOC\\s+(?:a|para)\\s+(.+?)\\s+(?=(?:de|por|con)\\s|\\d|(?:${NUMEROS.keys.joinToString("|")}|una|uno)\\s)", RegexOption.IGNORE_CASE) }
+
+    /** Para quién es, si la frase lo dice: «hazle una factura a Ana Ruiz de…», «manda a Ana una factura por…». */
+    fun cliente(texto: String): String? = (ANTES.find(texto) ?: DESPUES.find(texto))?.groupValues?.get(1)?.trim()?.takeIf { it.length in 2..60 }
+
     /** Si un concepto empieza por una cantidad, «dos rejas», la separa. */
     fun cantidad(t: String): Pair<String, String>? = CANTIDAD.find(t.trim())?.let { m -> numero(m.groupValues[1])?.let { it.toPlainString() to m.groupValues[2] } }
 

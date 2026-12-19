@@ -254,6 +254,8 @@ class EcosistemaTest {
         assertEquals(listOf("2|Puertas|250"), l("2 puertas por 500 euros")); assertEquals(listOf("2|Puertas|500"), l("2 puertas a 500 euros cada una"))
         assertEquals(listOf("3|Horas de montaje|30.5", "1|Desplazamiento|20"), l("3 horas de montaje a 30,50 euros, 1 desplazamiento 20€"))
         assertFailsWith<ErrorHerramienta> { l("  ") }
+        assertEquals("Ana Ruiz", Encargo.cliente("Haz una factura a Ana Ruiz de 1 reja forjada y mandasela")); assertEquals("Ana", Encargo.cliente("Prepara y envia a Ana una factura de una reja forjada"))
+        assertEquals("Ana Ruiz", Encargo.cliente("Factura a Ana Ruiz 3 rejas forjadas")); assertEquals("Ana Ruiz", Encargo.cliente("Manda a Ana Ruiz una factura por 2 rejas")); assertNull(Encargo.cliente("qué facturas hay sin cobrar"))
     }
 
     @Test fun `si pregunta sin haberlo intentado se le pide que use la herramienta`() {
@@ -263,8 +265,8 @@ class EcosistemaTest {
         val s = m[Seccion.ASISTENTE]; s.descubrir()
         val jefe = Agente("a", "", true, Seccion.entries.associateWith { Riesgo.CONFIRMAR })
         var veces = 0
-        val a = Asistente(s.nucleo, jefe, ModeloTexto { _, t -> veces++; when { "Resultado" in t -> "Preparada."; "No me preguntes" in t -> """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","encargo":"dos rejas"}}"""; else -> "¿Cuál es el precio de las dos rejas?" } }, 10)
-        assertEquals("Preparada.", a.preguntar("Hazle una factura a Ana de dos rejas")); assertEquals(3, veces)
+        val a = Asistente(s.nucleo, jefe, ModeloTexto { _, t -> veces++; when { "Resultado" in t -> "Preparada."; else -> "¿Cuál es el precio de las dos rejas?" } }, 10)
+        assertEquals("Preparada.", a.preguntar("Hazle una factura a Ana de dos rejas")); assertEquals(2, veces)
         assertEquals("605.00", Gestion.totales(m[Seccion.FACTURACION].almacen.listar("ventas").first()).total.toPlainString())
         // El modelo se deja el montaje; las palabras de la persona lo recuperan.
         val b = Asistente(s.nucleo, jefe, ModeloTexto { _, t -> if ("Resultado" in t) """{"hecho":"Preparada","id":"x"}""" else """{"herramienta":"facturacion_preparar","datos":{"cliente":"Ana Ruiz","encargo":"2 rejas"}}""" }, 10)
