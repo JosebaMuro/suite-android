@@ -1,9 +1,10 @@
 # Suite para Android
 
-- Código, textos y documentación en español. Interfaz en Jetpack Compose.
+- Código, textos y documentación en español. Interfaz en Compose, en `ui/src`, compartida por Android y el escritorio: no uses ahí nada propio de un sistema; pídelo a `Vista`.
 - `core/` es Kotlin sin Android: ahí va la lógica que se pueda probar sin móvil. Cada cambio lleva su prueba.
 - Todo lo que pueda hacer un agente es una `Herramienta` registrada en `Nucleo`. No abras otros servidores.
 - Llamar, enviar, emitir, presentar y borrar usan `Riesgo.CONFIRMAR`, sin excepciones.
 - Una sección con datos personales o fiscales va con `sensible = true`.
 - No subas claves de firma, certificados ni datos reales.
-- Antes de subir: `./gradlew :core:test`. El plan está en `docs/FASES.md`.
+- Si cambia una herramienta, regenera `docs/HERRAMIENTAS.md` con `REGENERAR=1 ./gradlew :core:test`.
+- Antes de subir: `./gradlew :core:test`. Prueba en una rama: ahí corre también el emulador. Al llevar a `main` un `VERSION` nuevo, se publica solo.

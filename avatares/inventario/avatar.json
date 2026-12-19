@@ -3,5 +3,10 @@
   "version": 1,
   "name": "Inventario",
   "still": "avatar.webp",
-  "states": {}
+  "states": {
+    "idle": "animations/idle.mp4",
+    "working": "animations/working.mp4",
+    "making_something": "animations/making-something.mp4",
+    "milestone_level_up": "animations/milestone-level-up.mp4"
+  }
 }

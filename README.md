@@ -1,53 +1,45 @@
-# Suite para Android
+# Suite
 
-Contactos, teléfono, correo, documentos, gestión de empresa, navegador y multimedia en el móvil, con un
-servidor MCP común para que tu agente de IA pueda usarlo todo.
+Agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia en una sola aplicación para **Android, Windows y Linux**. Un asistente de IA hace de secretaría con tus datos, y tu propio agente puede usar las mismas herramientas por **MCP**.
 
-![Los avatares de las once secciones](docs/avatares.png)
+![Los avatares de las secciones](docs/avatares.png)
 
-## Estado
+**[Descargar la última versión](https://github.com/JosebaMuro/suite-android/releases/latest)**
 
-Repositorio preparado, antes de la fase 1. Hoy hay:
+| | |
+| --- | --- |
+| ![Inicio en el móvil](docs/img/movil-inicio.png) | ![Inicio en el ordenador](docs/img/pc-inicio.png) |
 
-- `core/`: herramientas, permisos por agente, confirmación, registro de actividad, servidor MCP y API REST.
-- `app/`: autochequeo de arranque, modelo de IA local y la pantalla de inicio. **Todavía no deja conectar agentes ni tiene secciones funcionando.**
-- `avatares/`: una imagen de partida por sección, en el formato de [9000-tokens](https://github.com/JosebaMuro/9000-tokens).
+## Qué hace
 
-El plan está en [docs/FASES.md](docs/FASES.md).
+- **Asistente y secretaría:** agenda, huecos libres, avisos, memoria y rutinas diarias. Con un modelo dentro del móvil, FreeLLMAPI, Ollama o cualquier servidor compatible con OpenAI.
+- **Cerca de cien herramientas para agentes**, con permisos por sección. Llamar, enviar, emitir y borrar esperan siempre a que lo aceptes en pantalla.
+- **Contactos, citas y tareas**, marcador y tonos.
+- **Correo** con varias cuentas (IMAP y SMTP).
+- **Word, Excel, PowerPoint y PDF:** crear, leer y ediciones básicas.
+- **Proveedores, inventario, presupuestos, albaranes, facturas internas, impuestos y nóminas.**
+- **Navegador** con el motor de Firefox en Android, y **edición** de imagen, audio y vídeo.
 
-## Compilar
+Tus datos están en tu equipo. Los sensibles no se enseñan a una IA en la nube.
 
-Cada cambio en `main` compila el APK en GitHub Actions. Está en la ejecución, en **Artifacts → suite-apk**.
-Al subir una etiqueta `v…` se publica en *Releases*.
-
-En tu equipo, con JDK 17 y el SDK de Android (`ANDROID_HOME`):
-
-```bash
-./gradlew :core:test             # pruebas del núcleo; no necesita el SDK
-./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release.apk
-```
-
-Requiere Android 12 o posterior y un móvil de 64 bits.
-
-## Clave de firma
-
-Sin clave propia, cada APK de GitHub sale con una firma distinta y Android obliga a desinstalar el anterior, lo que
-borra los datos de la app. Créala **antes de guardar datos reales**:
-
-```bash
-keytool -genkeypair -keystore suite.jks -alias suite -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 suite.jks
-```
-
-En *Settings → Secrets and variables → Actions*, guarda el texto como `CLAVE_FIRMA_BASE64` y la contraseña como
-`CLAVE_FIRMA_PASSWORD`. Conserva una copia del archivo: si se pierde, no podrás actualizar la app. No la subas al
-repositorio.
+> Las facturas no tienen validez fiscal: no incluye TicketBAI ni VERI\*FACTU. Las nóminas y los impuestos son borradores para revisar.
 
 ## Documentación
 
-- [Arquitectura](docs/ARQUITECTURA.md)
-- [Motor local y autochequeo](docs/MOTOR.md)
-- [Conectar un agente](docs/AGENTES.md)
-- [Fases y decisiones pendientes](docs/FASES.md)
+- [Manual de usuario](docs/MANUAL_USUARIO.md)
+- [Manual técnico](docs/MANUAL_TECNICO.md)
+- [Herramientas para agentes](docs/HERRAMIENTAS.md)
 
-Licencia [MIT](LICENSE).
+## Compilar
+
+```bash
+./gradlew :core:test           # pruebas; basta con JDK 17
+./gradlew :escritorio:run      # versión de escritorio
+./gradlew :app:assembleRelease # APK; necesita el SDK de Android
+```
+
+Los detalles, incluida la clave de firma, están en el [manual técnico](docs/MANUAL_TECNICO.md#17-compilar).
+
+## Licencia
+
+[MIT](LICENSE). Incluye o usa GeckoView (MPL 2.0), LiteRT-LM, Media3 y Compose (Apache 2.0) y JavaMail (CDDL 1.1 o GPL 2 con excepción de Classpath). Los avatares son originales, en el formato de [9000-tokens](https://github.com/JosebaMuro/9000-tokens).

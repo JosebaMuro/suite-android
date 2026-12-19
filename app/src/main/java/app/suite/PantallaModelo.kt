@@ -6,10 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,7 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PantallaModelo(motor: GestorMotor, modifier: Modifier, volver: () -> Unit) {
+fun PanelModelo(motor: GestorMotor) {
     val contexto = LocalContext.current
     val ambito = rememberCoroutineScope()
     var modelo by remember { mutableStateOf(motor.modelo) }
@@ -78,9 +75,7 @@ fun PantallaModelo(motor: GestorMotor, modifier: Modifier, volver: () -> Unit) {
         }
     }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton(onClick = volver) { Text("Volver") }
-        Text("Modelo local", style = MaterialTheme.typography.headlineLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("La IA funciona dentro del móvil: lo que escribas no sale de él.", style = MaterialTheme.typography.bodyLarge)
 
         val m = modelo

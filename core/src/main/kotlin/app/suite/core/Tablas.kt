@@ -74,7 +74,7 @@ class Tabla(
                 else -> put("type", "string")
             }
             val pista = when (c.tipo) { Tipo.FECHA -> "AAAA-MM-DD"; Tipo.HORA -> "HH:MM"; Tipo.DINERO -> "euros, con punto decimal"; Tipo.REFERENCIA -> "id de ${c.destino}"; else -> "" }
-            put("description", listOf(c.etiqueta, c.ayuda, pista).filter(String::isNotEmpty).joinToString(". "))
+            put("description", listOf(c.etiqueta, c.ayuda, pista, if (c.obligatorio) "Obligatorio al crear" else "").filter(String::isNotEmpty).joinToString(". "))
         })
         return JSONObject().put("type", "object").put("properties", p).also { e ->
             if (obligatorios) e.put("required", JSONArray(campos.filter { it.obligatorio }.map { it.id }))
@@ -106,6 +106,12 @@ object Formato {
     }
 
     fun dia(t: String): String = fecha(t)?.let { "%02d/%02d/%d".format(it.dayOfMonth, it.monthValue, it.year) } ?: t
+
+    private val DIAS = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+    private val MESES = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+    /** «sábado, 19 de diciembre». Sin depender de los idiomas del sistema, que la versión de escritorio no lleva. */
+    fun diaLargo(d: LocalDate): String = "${DIAS[d.dayOfWeek.value - 1]}, ${d.dayOfMonth} de ${MESES[d.monthValue - 1]}"
 
     fun errorNif(t: String): String? {
         val n = t.uppercase().replace(Regex("[ .-]"), "").removePrefix("ES")

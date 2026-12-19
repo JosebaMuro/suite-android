@@ -67,6 +67,7 @@ class SuiteTest {
         assertEquals("1234.5", Formato.numero("1.234,5 €")!!.toPlainString()); assertEquals("1234.5", Formato.numero("1234.5")!!.toPlainString())
         assertEquals("-1.234.567,80 €", Formato.euros(Dec("-1234567.8"))); assertEquals("0,00 €", Formato.euros(Dec("-0.001")))
         assertEquals(LocalDate.of(2026, 3, 5), Formato.fecha("5/3/2026")); assertEquals(null, Formato.fecha("31/02/2026"))
+        assertEquals("sábado, 19 de diciembre", Formato.diaLargo(LocalDate.of(2026, 12, 19)))
         listOf("12345678Z", "X1234567L", "A58818501", "B-58378431", "Q2826000H").forEach { assertEquals(null, Formato.errorNif(it), it) }
         listOf("12345678A", "A58818502", "hola", "1234567Z").forEach { assertNotNull(Formato.errorNif(it), it) }
         assertEquals(null, Formato.errorIban("ES91 2100 0418 4502 0005 1332")); assertNotNull(Formato.errorIban("ES91 2100 0418 4502 0005 1333"))
@@ -208,6 +209,8 @@ class SuiteTest {
         assertEquals(listOf(b, r, n, v), i.girar().px.toList()); assertEquals(i.px.toList(), i.girar().girar().girar().girar().px.toList()); assertEquals(listOf(v, r, n, b), i.voltear().px.toList())
         assertEquals(i.px.toList(), i.ajustar().px.toList()); assertEquals(listOf(v), i.recortar(1, 0, 1, 1).px.toList()); assertFailsWith<ErrorHerramienta> { i.recortar(1, 1, 2, 1) }
         assertEquals(0xFF7F7F3F.toInt(), i.redimensionar(1, 1).px[0]); assertEquals(16, i.redimensionar(4, 4).px.size)
+        val g = Imagen(3, 2, IntArray(6) { it }); (1..8).forEach { k -> val e = g.enderezar(k); assertEquals(if (k < 5) 3 else 2, e.ancho) }; assertEquals(listOf(3, 0, 4, 1, 5, 2), g.enderezar(6).px.toList()); assertEquals(listOf(0, 3, 1, 4, 2, 5), g.enderezar(5).px.toList())
+        assertEquals(1, Imagen.orientacion(ByteArray(0)))
         assertEquals(n, i.filtro("negativo").px[2]); Imagen.FILTROS.forEach { assertEquals(4, i.filtro(it).px.size) }
     }
 

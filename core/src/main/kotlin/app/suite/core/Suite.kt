@@ -263,7 +263,7 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma) 
                 val r = buscar(t, a.texto("texto")); val d = a.optInt("desde").coerceAtLeast(0)
                 JSONObject().put("total", r.size).put("resultados", JSONArray(r.drop(d).take(a.optInt("limite", 20).coerceIn(1, 100)).map { f -> completar(t, f) }))
             }
-            h("${b}_ver", t.seccion, "Enseña un ${t.singular} completo.".let(::concordar), L, esquema("id", "id" to "Identificador")) { a -> completar(t, fuente(t).leer(a.texto("id")) ?: throw ErrorHerramienta("No existe.")) }
+            h("${b}_ver", t.seccion, "Enseña todos los datos de un ${t.singular}.".let(::concordar), L, esquema("id", "id" to "Identificador")) { a -> completar(t, fuente(t).leer(a.texto("id")) ?: throw ErrorHerramienta("No existe.")) }
             if (!t.editable) continue
             // Una rutina seguirá actuando sola: la persona tiene que aceptarla.
             h("${b}_guardar", t.seccion, "Crea un ${t.singular}, o cambia los datos que indiques si das su id.".let(::concordar), if (t.id == "rutinas") C else E, t.esquema(false).also { it.getJSONObject("properties").put("id", JSONObject().put("type", "string").put("description", "Solo para cambiar uno que ya existe")) }, { a -> "Guardar ${t.singular}: " + t.campos.filter { a.has(it.id) }.joinToString { "${it.etiqueta.lowercase()}: ${a.texto(it.id)}" } }) { a ->
@@ -381,7 +381,8 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma) 
 
     fun editarMedio(m: Medios, accion: String, fs: List<File>, desde: Double, hasta: Double): File {
         val f = fs.first()
-        val d = Archivos.libre(multimedia, if (accion == "extraer_audio") f.nameWithoutExtension + ".m4a" else f.name)
+        val audio = accion == "extraer_audio" || f.extension.lowercase() in setOf("m4a", "mp3", "aac", "wav", "ogg")
+        val d = Archivos.libre(multimedia, f.nameWithoutExtension + if (audio) ".m4a" else ".mp4")
         when (accion) {
             "recortar" -> { if (desde < 0 || hasta <= desde) throw ErrorHerramienta("El final tiene que ir después del principio."); m.recortar(f, desde, hasta, d) }
             "extraer_audio" -> m.extraerAudio(f, d)
