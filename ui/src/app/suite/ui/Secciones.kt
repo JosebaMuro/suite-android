@@ -354,7 +354,8 @@ private fun PantallaNominas(v: Vista, nav: Navegacion) {
                 Estado(t)
                 if (hecho.isNotEmpty()) Text(hecho)
                 l.forEach { x -> Importe(x.t("nombre"), Formato.euros(x.t("liquido").toBigDecimal())) }
-                if (l.isNotEmpty()) { HorizontalDivider(); fun suma(k: String) = Formato.euros(l.fold(BigDecimal.ZERO) { a, x -> a + x.t(k).toBigDecimal() }); Importe("Líquido total", suma("liquido"), true); Importe("IRPF a ingresar", suma("irpf")); Importe("Coste total", suma("coste")) }
+                fun suma(k: String): String = Formato.euros(l.fold(BigDecimal.ZERO) { a, x -> a + x.t(k).toBigDecimal() })
+                if (l.isNotEmpty()) { HorizontalDivider(); Importe("Líquido total", suma("liquido"), true); Importe("IRPF a ingresar", suma("irpf")); Importe("Coste total", suma("coste")) }
             }
         }
     }

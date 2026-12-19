@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -14,7 +13,7 @@ val rutaClave: String? = System.getenv("CLAVE_FIRMA")?.takeIf { file(it).exists(
 
 android {
     namespace = "app.suite"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.suite"
@@ -51,7 +50,7 @@ android {
         resources { excludes += setOf("META-INF/NOTICE.md", "META-INF/LICENSE.md", "META-INF/DEPENDENCIES") }
     }
     sourceSets["main"].assets.srcDir(rootProject.file("avatares"))
-    sourceSets["main"].java.srcDir(rootProject.file("ui/src")) // las mismas pantallas que el escritorio
+    sourceSets["main"].kotlin.srcDir(rootProject.file("ui/src")) // las mismas pantallas que el escritorio
     androidResources { ignoreAssetsPattern = "!animations" }
     lint { checkReleaseBuilds = false }
 }
