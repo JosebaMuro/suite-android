@@ -1,6 +1,6 @@
 # Suite: manual técnico
 
-Versión 1.0.0. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
+Versión 2.0.0. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
 
 ## Contenido
 
@@ -24,29 +24,32 @@ Versión 1.0.0. Para quien quiera conectar un agente, compilar, modificar o revi
 18. [Pruebas](#18-pruebas)
 19. [Publicar una versión](#19-publicar-una-versión)
 20. [Ampliar la Suite](#20-ampliar-la-suite)
-21. [Límites conocidos y decisiones](#21-límites-conocidos-y-decisiones)
+21. [El ecosistema en Android](#21-el-ecosistema-en-android)
+22. [Límites conocidos y decisiones](#22-límites-conocidos-y-decisiones)
 
 ## 1. Visión general
 
+En **Android** son doce aplicaciones que se hablan entre ellas. En **Windows y Linux**, un solo programa con todo dentro. El código es el mismo.
+
 ```
- Persona                         Agente externo (MCP o REST)
-    │                                      │ clave propia
-    ▼                                      ▼
- Pantallas (Compose)                   Servidor HTTP
-    │        │                             │
-    │        └── Asistente ──┐             │
-    │            (modelo)    ▼             ▼
-    │                      Núcleo: permisos → confirmación → ejecutar → registro
-    │                                      │
-    ▼                                      ▼
-           Suite: ventas, inventario, nóminas, fiscal, correo, documentos…
-                    │                                   │
-                    ▼                                   ▼
-             Almacén (datos.jsonl)            Plataforma (Android, Windows, Linux)
+ Persona            Agente externo (MCP o REST)
+    │                        │ clave propia
+    ▼                        ▼
+ ┌──────────────── Agente (app.suite.asistente) ────────────────┐
+ │ Asistente · memoria · rutinas · permisos · confirmaciones    │
+ └───────┬───────────┬───────────┬───────────┬──────────────────┘
+         │  puente: solo entre aplicaciones con la misma firma
+         ▼           ▼           ▼           ▼
+    Contactos   Facturación  Inventario    Correo   … hasta once
+     sus datos    sus datos    sus datos   sus datos
+         ▲           │   │          ▲          ▲
+         └───────────┘   └──────────┴──────────┘
+        también se piden cosas entre ellas, sin pasar por Agente
 ```
 
 - Una sola base de código en **Kotlin 2.4**. Toda la lógica está en `core`, que no conoce Android ni las pantallas.
 - Las pantallas son **Compose** y las comparten Android y el escritorio.
+- `Suite(carpeta, version, plataforma, secciones, vecinos)` es la pieza central. El escritorio la crea con todas las secciones. Cada aplicación de Android, con la suya y con `vecinos`, que es como llega a las demás.
 - El asistente interno y los agentes externos usan **las mismas herramientas** y pasan por el mismo control. No hay un camino aparte.
 
 ## 2. Módulos y archivos
@@ -54,8 +57,9 @@ Versión 1.0.0. Para quien quiera conectar un agente, compilar, modificar o revi
 | Carpeta | Contenido |
 | --- | --- |
 | `core/` | Lógica, servidor y pruebas. Kotlin para JVM 17, sin Android |
-| `ui/src/` | Pantallas. No es un módulo de Gradle: `app` y `escritorio` compilan estos mismos archivos |
-| `app/` | Aplicación Android |
+| `ui/src/` | Pantallas. No es un módulo de Gradle: `comun` y `escritorio` compilan estos mismos archivos |
+| `comun/` | Biblioteca con lo que comparten las aplicaciones de Android: pantallas, puente y acceso al sistema |
+| `app/` | Las doce aplicaciones de Android, una variante de Gradle por sección. `app/src/<sección>` lleva sus permisos, su icono y, si lo tiene, su código propio |
 | `escritorio/` | Aplicación para Windows y Linux |
 | `avatares/` | Un paquete de avatar por sección |
 | `herramientas/` | Guiones de Python: avatares, prueba del APK, cliente MCP de ejemplo |
@@ -67,8 +71,10 @@ Versión 1.0.0. Para quien quiera conectar un agente, compilar, modificar o revi
 | Archivo | Responsabilidad |
 | --- | --- |
 | `Suite.kt` | Une todo: ajustes, agentes, servidor, correo y registro de herramientas. Define `Plataforma` |
+| `Vecinos.kt` | Lo que une las aplicaciones: `Datos`, `Reparto`, `Vecinos` y `Puente` |
+| `Oficina.kt` | Encargos que cruzan varias secciones |
 | `Nucleo.kt` | `Herramienta`, `Riesgo`, `Agente`, permisos, confirmación, registro y estados de avatar |
-| `Seccion.kt` | Las once secciones y cuáles son sensibles |
+| `Seccion.kt` | Las once secciones, el propio Agente y cuáles son sensibles |
 | `Servidor.kt` | Servidor HTTP mínimo |
 | `Mcp.kt` | Model Context Protocol sobre JSON-RPC |
 | `Almacen.kt` | Base de datos en un archivo de diario |
@@ -102,15 +108,17 @@ Una `Herramienta` tiene nombre, sección, descripción, esquema JSON de sus dato
 
 1. **Permiso.** Si el agente no puede usarla, responde lo mismo que si no existiera, para no revelar lo que está cerrado.
 2. **Datos obligatorios.**
-3. **Confirmación**, con un resumen de lo que va a pasar escrito por la Suite, no por el agente.
+3. **Confirmación**, con un resumen de lo que va a pasar escrito por la Suite, no por el agente. Al aceptar se vuelve a calcular: si los datos han cambiado entretanto, no se hace.
 4. **Ejecución.** Los errores previstos (`ErrorHerramienta`) se enseñan tal cual. Los internos se sustituyen por un mensaje genérico.
 5. **Registro.** Quién, qué herramienta y cómo acabó. Nunca los datos. Se guardan en memoria los últimos 200.
 
 Una sección es **sensible** cuando sus datos no deben salir a una IA en la nube: contactos, teléfono, facturación, correo, fiscal y nóminas. Solo la ve un agente marcado como `local`. La Suite no puede comprobar dónde funciona un modelo: esa marca la pone la persona.
 
-Las herramientas `_buscar`, `_ver`, `_guardar` y `_borrar` de cada ficha se generan a partir de `Tablas.kt`. La referencia completa está en [HERRAMIENTAS.md](HERRAMIENTAS.md).
+Las herramientas `_buscar`, `_ver`, `_guardar` y `_borrar` de cada ficha se generan a partir de `Tablas.kt`. La memoria y las rutinas empiezan por `asistente_`. La referencia completa está en [HERRAMIENTAS.md](HERRAMIENTAS.md).
 
 ## 4. Conectar un agente por MCP
+
+En Android, el servidor está en la aplicación **Agente** y da acceso a todas las instaladas. No hay que conectar cada una.
 
 Dirección: `http://EQUIPO:8765/mcp`. Cabecera: `Authorization: Bearer suite_…`.
 
@@ -182,7 +190,7 @@ La respuesta es `{"resultado": …}` o `{"error": "…"}`.
 - `ModeloHttp`: cualquier servidor compatible con OpenAI (`/v1/chat/completions`). Manda `X-Session-Id` para que FreeLLMAPI mantenga el mismo modelo durante la charla.
 - `ModeloTexto`: para el modelo del móvil, que solo recibe texto. Le describe las herramientas en una línea cada una y entiende la respuesta `{"herramienta": …, "datos": …}`.
 
-**Selección de herramientas.** Mandar las cerca de cien herramientas en cada paso gastaría miles de tokens. `Asistente.elegir` puntúa cada una según las palabras de la pregunta, las de las preguntas recientes y lo ya usado, y manda 10 al modelo local o 24 al de red.
+**Selección de herramientas.** Mandar las cerca de cien herramientas en cada paso gastaría miles de tokens. `Asistente.elegir` puntúa cada una según las palabras de la pregunta, las de las preguntas recientes y lo ya usado, y manda 10 al modelo local o 24 al de red. Las palabras que aparecen en muchas herramientas pesan menos, unas pocas equivalencias («manda», «cuántas quedan», «el IVA») acercan el habla a los nombres, y ninguna sección ocupa más de un tercio del sitio: un encargo suele tocar varias.
 
 **Memoria.** Hasta 200 notas. En cada pregunta se incluyen las 12 más relacionadas. Es recuperación de notas, no entrenamiento del modelo.
 
@@ -194,7 +202,7 @@ La respuesta es `{"resultado": …}` o `{"error": "…"}`.
 
 | Sistema | Carpeta |
 | --- | --- |
-| Android | `files/suite/`, privada de la app |
+| Android | `files/suite/`, privada de cada aplicación |
 | Windows | `%USERPROFILE%\Suite\` |
 | Linux | `~/Suite/` |
 
@@ -225,7 +233,7 @@ Los campos de cada una, sus tipos y sus comprobaciones están en `Tablas.kt`. De
 
 ### Copias
 
-`.suite` = `SUITE1` + sal de 16 bytes + vector de 12 bytes + diario cifrado con AES-256-GCM. La clave se deriva de la contraseña con PBKDF2-HMAC-SHA256 y 210 000 vueltas. Al recuperar, el contenido se comprueba entero antes de tocar los datos actuales.
+`.suite` = `SUITE1` + sal de 16 bytes + vector de 12 bytes + diario cifrado con AES-256-GCM. La clave se deriva de la contraseña con PBKDF2-HMAC-SHA256 y 210 000 vueltas. Al recuperar, el contenido se comprueba entero antes de tocar los datos actuales. La copia de Agente junta los diarios de todas las aplicaciones; al recuperarla, cada una toma sus tablas, y la que no tiene ninguna en la copia no se toca. El formato es el mismo en el escritorio y en la versión 1.
 
 ## 8. Lógica de negocio
 
@@ -284,7 +292,7 @@ JavaMail 1.6.7 en su variante para Android, la misma en el escritorio. Cada cuen
 
 ## 11. Motor de IA local
 
-Solo en Android, con **LiteRT-LM 0.20.0**. Es el motor de facturas-ia, en una versión más nueva.
+Solo en la aplicación Agente, con **LiteRT-LM 0.20.0**. Es el motor de facturas-ia, en una versión más nueva.
 
 | Modelo | Descarga | Memoria |
 | --- | --- | --- |
@@ -314,14 +322,27 @@ Los mínimos de memoria son una estimación prudente, no una medida.
 | Archivo | Qué hace |
 | --- | --- |
 | `ContactosAndroid.kt` | Los contactos del sistema como una `Fuente` más. Al guardar toca solo lo que ha cambiado y solo en la cuenta principal, nunca lo de WhatsApp y similares. Los lee una vez y los conserva hasta que Android avisa de un cambio |
-| `PlataformaAndroid.kt` | Secretos con Android Keystore, imágenes, registro de llamadas y edición de vídeo con Media3 |
+| `Puente.kt` | El puente entre aplicaciones y `Extras`, lo que solo tiene alguna |
+| `SuiteApp.kt` | Sabe qué sección es por el final de su paquete |
+| `PlataformaAndroid.kt` | Secretos con Android Keystore, imágenes, llamadas y registro |
+| `app/src/multimedia/…/Propio.kt` | Edición de audio y vídeo con Media3 |
 | `ServicioAgentes.kt` | Servicio en primer plano (`specialUse`) que mantiene el servidor. Solo si se admite la red impide que se duerman la wifi y el procesador |
 | `Avisos.kt` | Alarma para el siguiente aviso de la agenda; se reprograma al sonar, al cambiar los datos y al encender el móvil |
 | `Navegador.kt` | GeckoView 162 con protección estricta. El motor se carga al abrir la primera página |
 | `Tonos.kt` | Tonos, volúmenes y tono por contacto |
 | `motor/` | LiteRT-LM, descarga y autoajuste |
 
-**Permisos:** contactos, llamadas y registro se piden al entrar en su sección; las notificaciones, junto con los contactos o al encender el servidor. «Modificar ajustes» solo para cambiar tonos. `usesCleartextTraffic` está activo porque FreeLLMAPI y Ollama hablan HTTP en la red local.
+**Permisos.** Cada aplicación declara solo los suyos:
+
+| Aplicación | Permisos |
+| --- | --- |
+| Agente | Internet, estado de la red y la wifi, servicio en primer plano, notificaciones y arranque |
+| Contactos | Contactos, notificaciones y arranque |
+| Teléfono | Contactos, llamar, registro y modificar ajustes |
+| Correo, Navegador | Internet y estado de la red; el Navegador, además, audio |
+| Multimedia | Los que añade Media3: estado de la red y no dormir |
+| Las demás | Ninguno |
+ «Modificar ajustes» solo para cambiar tonos. `usesCleartextTraffic` solo está activo en Agente y en el Navegador: FreeLLMAPI y Ollama hablan HTTP en la red local.
 
 ## 13. Partes propias del escritorio
 
@@ -366,6 +387,7 @@ Cada carpeta de `avatares/` es un paquete Muse de [9000-tokens](https://github.c
 
 | Riesgo | Medida |
 | --- | --- |
+| Que otra aplicación del móvil lea los datos | El puente solo contesta a las que llevan la misma firma. La prueba del emulador lo intenta como administrador del sistema y es rechazado |
 | Que entre alguien de fuera | El servidor escucha solo en el propio equipo salvo que se abra a la red. Aun así, solo admite direcciones privadas, locales o de VPN (100.64.0.0/10) |
 | Que una web use el servidor | Se rechaza cualquier petición con cabecera `Origin` |
 | Robo de claves | Solo se guarda su huella SHA-256. Cada fallo cuesta 300 ms. Se comparan en tiempo constante |
@@ -399,11 +421,13 @@ Decisiones que más ayudan:
 - En reposo los avatares solo se redibujan al parpadear, y no se animan si el sistema lo pide.
 - GeckoView y el modelo de IA no se cargan hasta que se usan.
 
+- En Android, R8 quita de cada aplicación lo que no usa: nueve pesan unos 4 MB.
+
 En la compilación: los módulos se compilan en paralelo, con caché de Gradle y de configuración; cada cambio cancela la compilación anterior de su rama; los cambios que solo tocan documentos no compilan nada; la prueba en el emulador se hace solo fuera de `main`.
 
 ## 17. Compilar
 
-Hace falta JDK 17. Para Android, además, su SDK y la variable `ANDROID_HOME`; sin ella, Gradle omite `app`.
+Hace falta JDK 17. Para Android, además, su SDK y la variable `ANDROID_HOME`; sin ella, Gradle omite `app` y `comun`.
 
 ```bash
 ./gradlew :core:test                           # pruebas de la lógica
@@ -411,8 +435,9 @@ Hace falta JDK 17. Para Android, además, su SDK y la variable `ANDROID_HOME`; s
 ./gradlew :escritorio:packageDeb               # en Linux
 ./gradlew :escritorio:packageMsi               # en Windows
 ./gradlew :escritorio:createDistributable      # carpeta portátil
-./gradlew :app:assembleRelease                 # APK para móviles
-./gradlew :app:assembleRelease -Pabi=x86_64    # APK para el emulador
+./gradlew :app:assembleRelease                 # las doce aplicaciones
+./gradlew :app:assembleCorreoRelease           # solo una
+./gradlew :app:assembleRelease -Pabi=x86_64    # para el emulador
 ```
 
 | Pieza | Versión |
@@ -425,11 +450,11 @@ Hace falta JDK 17. Para Android, además, su SDK y la variable `ANDROID_HOME`; s
 | Media3 | 1.10.1 |
 | LiteRT-LM | 0.20.0 |
 
-El código no se reduce con R8: JavaMail y LiteRT-LM buscan clases por su nombre, y casi todo el peso del APK son bibliotecas nativas.
+R8 reduce el código, pero no cambia los nombres. JavaMail, LiteRT-LM y las clases `Propio` se conservan en `app/reglas.pro` porque se buscan por su nombre.
 
 ### Clave de firma
 
-Sin una clave propia, cada APK de GitHub sale con una firma de depuración distinta. Android no deja instalar uno encima de otro, y desinstalar borra los datos.
+Sin una clave propia, cada compilación de GitHub firma con una de depuración distinta. Las doce de una misma versión sí la comparten, y se hablan. Pero no se pueden mezclar con las de otra versión, ni instalar encima, y desinstalar borra los datos. **Con un ecosistema de varias aplicaciones, la clave propia es lo primero que conviene poner.**
 
 ```bash
 keytool -genkeypair -keystore suite.jks -alias suite -keyalg RSA -keysize 4096 -validity 10000
@@ -445,12 +470,13 @@ En *Settings → Secrets and variables → Actions* del repositorio, guarda el t
 | `NucleoTest` | Permisos, confirmación, secciones sensibles, servidor y protocolo |
 | `ArranqueTest` | Autoajuste del motor y autochequeo |
 | `SuiteTest` | Datos, ventas, nóminas, fiscal, contactos, Office, web, imagen, asistente, secretaría y rendimiento |
+| `EcosistemaTest` | Varias aplicaciones en la misma máquina: del contacto al correo, entregas sin repetir, aplicaciones que faltan o no contestan, archivos y copias |
 | `ReferenciaTest` | Que `docs/HERRAMIENTAS.md` coincide con el código |
-| `herramientas/probar_apk.py` | La app en un Android real o emulado: abre las secciones, crea un agente desde la pantalla y trabaja con él. Con `--raiz`, solo en emulador, edita además una foto y un vídeo; con `--modelo ARCHIVO`, carga el modelo de verdad, le habla y comprueba que consulta la agenda |
+| `herramientas/probar_android.py` | Las doce en un emulador: cada una sola, y todas con un agente creado desde la pantalla. Con `--correo`, manda la factura a un servidor real con TLS y abre el PDF que llega. Con `--modelo ARCHIVO`, se lo encarga al modelo del móvil. También quita aplicaciones a mitad y prueba que un extraño no entra por el puente |
 
 Si cambias una herramienta, regenera la referencia: `REGENERAR=1 ./gradlew :core:test`.
 
-La prueba del APK corre en GitHub en un emulador de Android 14, en cualquier rama que no sea `main`. También sirve con un móvil por USB, pero usa uno de pruebas: crea y borra un contacto.
+La prueba corre en GitHub en un emulador de Android 14, en cualquier rama que no sea `main`. Necesita permiso de administrador y cambia contactos: no la pases en tu móvil. Para el correo, `correo_prueba.sh` levanta Dovecot y un SMTP con un certificado de mentira, que solo acepta lo compilado con `-Pprueba`.
 
 ## 19. Publicar una versión
 
@@ -476,9 +502,73 @@ h("inventario_etiqueta", Seccion.INVENTARIO, "Guarda en Documentos la etiqueta d
 
 El nombre empieza siempre por el de su sección. Todo lo que salga de la Suite o no se pueda deshacer es `CONFIRMAR`, con un `resumen` que diga exactamente qué va a pasar. La descripción es lo que leen el modelo y el selector de herramientas: usa las palabras que usaría una persona.
 
+**Una aplicación nueva.** Añade su sección a `Seccion`, sus tablas a `Tablas`, sus herramientas a `Suite.registrar` y su pantalla a `ContenidoSeccion`. Después, su avatar, su línea en `piezas` (`app/build.gradle.kts`), su paquete en `<queries>` y `app/src/<sección>/AndroidManifest.xml` si necesita permisos. Agente la encontrará sola.
+
 **Otro sistema.** Implementa `Plataforma` (lógica) y `Vista` (pantallas).
 
-## 21. Límites conocidos y decisiones
+## 21. El ecosistema en Android
+
+### Qué es de quién
+
+`Tablas.duena(tabla)` dice qué sección guarda cada tabla. `Reparto` es lo que ven los cálculos: si la tabla es propia, va al almacén; si no, se la pide a su aplicación. Por eso `Gestion`, `Fiscal` o `Secretaria` son iguales en una aplicación suelta y en el programa de escritorio.
+
+| Operación con una tabla ajena | Qué ocurre |
+| --- | --- |
+| Leer | Se pide entera y se guarda en memoria. A los dos segundos, o cuando la otra avisa de un cambio, se vuelve a preguntar, y solo viaja si ha cambiado |
+| Guardar | Se le pide a su aplicación, que la valida con sus reglas |
+| Borrar | No se puede: se hace desde su aplicación |
+| La aplicación no está | Se lee vacía. `falta(tabla)` dice cuál es, y Fiscal marca el borrador como INCOMPLETO |
+
+### El puente
+
+Cada aplicación publica un `ContentProvider` (`ProveedorPuente`) en `app.suite.<sección>.puente`. Solo atiende `call()`. Android la arranca si no está en marcha, sin enseñar nada.
+
+**Seguridad.** Antes de hacer nada comprueba con `checkSignatures` que quien llama lleva la misma firma. Después usa `clearCallingIdentity`, así que trabaja con sus propios permisos: Facturación puede leer contactos a través de Contactos sin tener ella el permiso. Se comprueba en el código y no con un permiso de Android propio porque, al desinstalar la aplicación que lo define, las demás podrían perderlo.
+
+| Orden | Para qué |
+| --- | --- |
+| `herramientas`, `estado` | Qué ofrece, qué versión es y qué le falta |
+| `resumen`, `ejecutar` | Explicar y hacer una herramienta. Las delicadas exigen `confirmada` |
+| `tabla`, `guardar`, `entregar` | Leer, guardar y recibir entregas |
+| `empresa` | Igualar los datos de la empresa; gana el cambio más nuevo |
+| `archivos`, `archivo` | Listar y abrir archivos |
+| `exportar`, `importar` | Copias de seguridad |
+| `pantalla` | Qué enseñar cuando se ponga delante |
+
+Los textos de más de 100 000 caracteres viajan en un archivo temporal ya borrado cuyo descriptor se pasa abierto, porque Android no deja pasar más de 1 MB por llamada. Se usa `acquireUnstableContentProviderClient`: si la otra aplicación se cierra de golpe, llega un error en lugar de cerrarse también la que llama.
+
+### Confirmar y hacer
+
+1. Agente pide el `resumen` a la aplicación dueña. Lo escribe ella, no el modelo.
+2. La persona lo acepta en Agente.
+3. Agente vuelve a pedir el resumen. Si ha cambiado, no se hace nada.
+4. Agente manda `ejecutar` con `confirmada`.
+
+### Entregas que no se pierden ni se repiten
+
+Al emitir, Facturación tiene que descontar existencias en Inventario. En la misma transacción que la factura se guarda una fila en `_salidas` con una clave única. Al terminar se entrega; si Inventario no contesta, se reintenta al abrir la aplicación o en la siguiente operación. Inventario apunta las claves recibidas en `_recibidas` y descarta las repetidas. El autochequeo dice cuántas quedan por entregar.
+
+### Identificadores y archivos
+
+- Los identificadores llevan tres letras propias de cada instalación y tabla, como `kqz12`. Si se reinstala Inventario, un artículo nuevo no puede confundirse con el que guarda una factura antigua. En el escritorio son números.
+- Los archivos se nombran `facturacion/Factura F-2026-0001.pdf`. `Suite.archivo()` los busca con o sin la sección delante y trae una copia. Nunca se usan carpetas públicas.
+
+### Trabajos completos
+
+`Oficina` reúne los encargos que cruzan secciones. Un modelo pequeño se pierde encadenando cinco herramientas; con dos, acierta más.
+
+| Herramienta | Qué hace |
+| --- | --- |
+| `facturacion_preparar` | Busca al cliente; si no existe, lo crea desde Contactos. Completa los precios con Inventario y deja el borrador y su PDF. Ante dos resultados, no elige: los devuelve |
+| `facturacion_enviar` | Emite, si hace falta, y manda el PDF con Correo. Una sola confirmación, con la factura y el correo enteros. Si el correo falla, al repetir no se vuelve a emitir |
+
+### Agente
+
+`Suite.descubrir()` apunta en el núcleo de Agente las herramientas de cada aplicación instalada. El catálogo se guarda con la fecha de instalación de cada una, para no arrancarlas todas al abrir. Al instalar o quitar una, Android avisa y se rehace.
+
+Una aplicación que no está en pantalla no puede abrir otras. Si una herramienta tiene que enseñar algo, devuelve `abrir` y lo abre Agente; si Agente tampoco está delante, pone una notificación.
+
+## 22. Límites conocidos y decisiones
 
 | Tema | Situación |
 | --- | --- |
@@ -490,4 +580,6 @@ El nombre empieza siempre por el de su sección. Todo lo que salga de la Suite o
 | IA local | Solo en Android. En el ordenador, por Ollama u otro servidor |
 | FreeLLMAPI | No va incluido: se conecta al que ya tengas en marcha |
 | Sincronización | No hay. Los datos se pasan con una copia |
+| Aplicaciones de terceros | No pueden entrar por el puente. Para ellas están MCP y REST, con clave y permisos |
+| Avisos de Facturación en Agente | Se calculan al abrir Agente, no en segundo plano |
 | Comunicación con agentes | HTTP sin TLS |

@@ -1,6 +1,8 @@
 # Suite para Android
 
 - Código, textos y documentación en español. Interfaz en Compose, en `ui/src`, compartida por Android y el escritorio: no uses ahí nada propio de un sistema; pídelo a `Vista`.
+- En Android cada sección es una aplicación (variante de `app/`); en el escritorio van todas juntas. Una sección solo guarda sus tablas: lo de las demás se lee por `almacen` y se cambia pidiéndoselo a su aplicación. Lo que tiene que ocurrir sí o sí en otra va con `entregar`.
+- Todo tiene que funcionar si falta cualquier otra aplicación, diciendo cuál.
 - `core/` es Kotlin sin Android: ahí va la lógica que se pueda probar sin móvil. Cada cambio lleva su prueba.
 - Todo lo que pueda hacer un agente es una `Herramienta` registrada en `Nucleo`. No abras otros servidores.
 - Llamar, enviar, emitir, presentar y borrar usan `Riesgo.CONFIRMAR`, sin excepciones.

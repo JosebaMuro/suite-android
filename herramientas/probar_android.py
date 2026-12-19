@@ -111,6 +111,13 @@ def ver(n, ok, d=''):
     if not ok: fallos.append(f'{n}: {d}')
 
 
+def caidas(tope=4):
+    """Los cierres inesperados que hay en el registro de Android."""
+    log = adb('logcat', '-d').decode(errors='replace'); ms = list(re.finditer('FATAL EXCEPTION|Fatal signal', log))
+    for m in ms[:tope]: print(log[max(0, m.start() - 200):m.start() + 3000], '\n-----', flush=True)
+    return len(ms)
+
+
 def cada_una():
     for a, n in APPS.items():
         ms = abrir(a, True); foto('app-' + a)
@@ -248,17 +255,16 @@ def main(d):
     sh('settings', 'put', 'global', 'hide_error_dialogs', '1'); sh('settings', 'put', 'secure', 'long_press_timeout', '1500'); sh('input', 'keyevent', '3'); time.sleep(20)
     for a in APPS:
         f = f'{d}/{a}/release/app-{a}-release.apk'; print(f'{a:12} {os.path.getsize(f) / 1e6:6.1f} MB ', adb('install', '-r', '-g', f, t=600).decode().strip().split('\n')[-1], flush=True)
-    cada_una(); agente()
+    cada_una()
+    if fallos: caidas(); sys.exit('Alguna no abre: no tiene sentido seguir')
+    agente()
     if CLAVE:
         una_a_una(); seguridad()
         if '--correo' in sys.argv: cuenta(); abrir('asistente'); oficina()
         mucho()
     if '--modelo' in sys.argv: modelo(sys.argv[sys.argv.index('--modelo') + 1])
     if CLAVE: abrir('asistente', True); time.sleep(3); faltan()
-    log = adb('logcat', '-d').decode(errors='replace')
-    caidas = [l for l in log.splitlines() if 'FATAL EXCEPTION' in l or 'Fatal signal' in l and 'app.suite' in l]
-    ver('sin cierres inesperados', not caidas, '\n'.join(caidas[:5]))
-    for m in list(re.finditer('FATAL EXCEPTION', log))[:4]: print(log[m.start() - 200:m.start() + 2500], '\n-----')
+    n = caidas(); ver('sin cierres inesperados', n == 0, f'{n} cierres')
     subprocess.run([sys.executable, 'herramientas/volcar.py', SAL])
     print('\nFALLOS:' if fallos else '\nTODO BIEN', *fallos, sep='\n')
     sys.exit(1 if fallos else 0)

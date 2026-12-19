@@ -62,6 +62,7 @@ jobs:
           A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           for a in *.apk; do $A/apksigner verify --print-certs "$a" | grep 'SHA-256 digest' | head -1; done | sort -u | tee firmas.txt; [ "$(wc -l < firmas.txt)" = 1 ]
           for a in *.apk; do echo "== $a"; $A/aapt2 dump permissions "$a" | grep uses-permission || true; done
+          $A/aapt2 dump xmltree --file AndroidManifest.xml Suite-$V-android-Agente.apk | grep -A3 -E "E: (provider|service|receiver|activity)" | grep name
       - uses: actions/upload-artifact@v4
         with: { name: android, path: "*.apk", compression-level: 0 }
 
