@@ -1,10 +1,10 @@
-**Nuevo en la 2.1.0: todos los proyectos bajo un mismo panel.** La Suite pasa a ser el instalador y el panel del resto de programas: Agente IA, Infinito, FreeLLMAPI, Diálogo, CodeForge, Efesto, Amo del Calabozo, Artista, Agente Bolsa, LangGraph Chat, Cerebro local, Web Book Archiver, Juegos Reunidos y los demás. En la sección nueva, **Proyectos**, cada uno aparece con su estado, y desde ahí se trae, se abre y se cierra. Cada proyecto sigue siendo su propio programa, en su lenguaje.
+**Nuevo en la 2.1: todos los proyectos bajo un mismo panel.** La Suite pasa a ser el instalador y el panel del resto de programas: Agente IA, Infinito, FreeLLMAPI, Diálogo, CodeForge, Efesto, Amo del Calabozo, Artista, Agente Bolsa, LangGraph Chat, Cerebro local, Web Book Archiver, Juegos Reunidos y los demás. En la sección nueva, **Proyectos**, cada uno aparece con su estado, y desde ahí se trae, se abre y se cierra. Cada proyecto sigue siendo su propio programa, en su lenguaje.
 
 - **Un instalador por sistema.** En Windows y Linux, el de siempre. En Android basta con instalar **Proyectos**: desde ella se instalan las demás aplicaciones de la Suite y el resto de programas.
 - **Datos sin conexión en volúmenes de 2 GB.** Los archivos `Suite-datos-<sistema>-N.dat` llevan los programas de todos los proyectos. Con ellos se instala todo sin internet; sin ellos, cada proyecto se descarga de GitHub cuando lo pides.
 - **Todo se comprueba.** Cada archivo, venga de los volúmenes o de internet, tiene que coincidir con su huella SHA-256 antes de abrirse.
 - **El asistente también.** «Descarga Diálogo» o «abre Efesto» funcionan con las herramientas nuevas `proyectos_…`. Abrir, cerrar y borrar esperan a que lo aceptes.
-- **Tus repositorios privados** se añaden en **Proyectos propios**, con una clave de GitHub.
+- **Los proyectos privados también figuran**, desde la 2.1.1: Facturas IA, MEKARI Oficina IA, M5StickC Plus2 y cuatro más. Se traen con una clave de GitHub que pueda leerlos y no van en los volúmenes. Cualquier otro se añade en **Proyectos propios**.
 - Por qué cada parte está en su lenguaje: [Qué lenguaje conviene en cada plataforma](https://github.com/JosebaMuro/suite-android/blob/main/docs/LENGUAJES.md).
 
 ## Datos sin conexión
@@ -25,20 +25,20 @@ Instala **Agente** y las que te interesen. Para facturar hablando: Agente, Conta
 
 | Aplicación | Archivo | Tamaño |
 | --- | --- | --- |
-| Agente, con FreeLLMAPI dentro | `Suite-2.1.0-android-Agente.apk` | 58 MB |
-| Contactos, Teléfono, Correo, Documentos, Facturación, Inventario, Proveedores, Fiscal y Nóminas | `Suite-2.1.0-android-….apk` | 3 MB cada una |
-| Multimedia | `Suite-2.1.0-android-Multimedia.apk` | 5 MB |
-| Proyectos, el panel de todo lo demás | `Suite-2.1.0-android-Proyectos.apk` | 3 MB |
-| Navegador, con el motor de Firefox | `Suite-2.1.0-android-Navegador.apk` | 100 MB |
+| Agente, con FreeLLMAPI dentro | `Suite-2.1.1-android-Agente.apk` | 58 MB |
+| Contactos, Teléfono, Correo, Documentos, Facturación, Inventario, Proveedores, Fiscal y Nóminas | `Suite-2.1.1-android-….apk` | 3 MB cada una |
+| Multimedia | `Suite-2.1.1-android-Multimedia.apk` | 5 MB |
+| Proyectos, el panel de todo lo demás | `Suite-2.1.1-android-Proyectos.apk` | 3 MB |
+| Navegador, con el motor de Firefox | `Suite-2.1.1-android-Navegador.apk` | 100 MB |
 
 ## Descargas para el ordenador
 
 | Sistema | Archivo |
 | --- | --- |
-| Windows 10 y 11 | `Suite-2.1.0-windows-x64.msi`, o el `portable.zip` sin instalar |
-| Debian, Ubuntu, Pop!_OS | `Suite-2.1.0-linux-x64.deb` |
-| Otras distribuciones de Linux | `Suite-2.1.0-linux-x64-portable.tar.gz` |
-| Código fuente | `Suite-2.1.0-codigo-fuente.zip` |
+| Windows 10 y 11 | `Suite-2.1.1-windows-x64.msi`, o el `portable.zip` sin instalar |
+| Debian, Ubuntu, Pop!_OS | `Suite-2.1.1-linux-x64.deb` |
+| Otras distribuciones de Linux | `Suite-2.1.1-linux-x64-portable.tar.gz` |
+| Código fuente | `Suite-2.1.1-codigo-fuente.zip` |
 
 Manuales de usuario y técnico, en PDF y Markdown. `SHA256SUMS.txt` tiene la huella de cada archivo.
 

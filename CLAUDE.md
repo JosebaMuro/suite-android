@@ -10,6 +10,6 @@
 - Llamar, enviar, emitir, presentar y borrar usan `Riesgo.CONFIRMAR`, sin excepciones.
 - Una sección con datos personales o fiscales va con `sensible = true`.
 - No subas claves de firma, certificados ni datos reales.
-- La sección Proyectos es el panel de los demás repositorios: no copies aquí su código. Un proyecto público nuevo es una línea en `Catalogo` (`core/.../Proyectos.kt`); los privados no se nombran en este repositorio, que es público.
+- La sección Proyectos es el panel de los demás repositorios: no copies aquí su código. Un proyecto público nuevo es una línea en `Catalogo` (`core/.../Proyectos.kt`); los privados llevan `privado = true` (Joseba pidió que figurasen): se nombran, pero nunca se empaquetan ni se copia nada suyo aquí, porque este repositorio es público.
 - Si cambia una herramienta, regenera `docs/HERRAMIENTAS.md` con `REGENERAR=1 ./gradlew :core:test`.
 - Antes de subir: `./gradlew :core:test`. Prueba en una rama: ahí corre también el emulador. Al llevar a `main` un `VERSION` nuevo, se publica solo.

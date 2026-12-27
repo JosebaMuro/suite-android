@@ -1,6 +1,6 @@
 # Suite: manual técnico
 
-Versión 2.1.0. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
+Versión 2.1.1. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
 
 ## Contenido
 

@@ -49,6 +49,9 @@ class ProyectosTest {
             if (p.soloFuente) assertNull(p.android ?: p.windows ?: p.linux, "${p.id} dice que solo tiene código")
         }
         assertEquals(Seccion.entries.size - 1, Catalogo.piezas.size)
+        // Lo privado esta en el catalogo, pero no entre lo que se empaqueta y se publica.
+        assertEquals(7, Catalogo.todos.count { it.privado }); assertTrue(Catalogo.publicos.none { it.privado } && Catalogo.piezas.none { it.privado })
+        assertEquals(Catalogo.todos.size - 7, Catalogo.publicos.size)
         assertEquals("android-Telefono\\.apk$", Catalogo.piezas.first { it.id == "suite_telefono" }.android)
     }
 
