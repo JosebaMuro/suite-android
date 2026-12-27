@@ -1,6 +1,6 @@
 # Suite: manual de usuario
 
-Versión 2.1.0, para Android, Windows y Linux.
+Versión 2.1.1, para Android, Windows y Linux.
 
 La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia. Un **asistente de IA** las usa por ti para adelantar trabajo: busca un contacto, le prepara la factura y se la manda por correo cuando tú la aceptas. También puedes conectar **tu propio agente de IA**.
 
@@ -53,11 +53,11 @@ Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro 
 | **Multimedia** | Retocar fotos, audio y vídeo | |
 | **Proyectos** | El panel de los demás programas: los instala, los abre y también instala el resto de la Suite | Todas |
 
-**La forma corta:** instala solo `Suite-2.1.0-android-Proyectos.apk` y, desde ella, las demás aplicaciones de la Suite y el resto de programas. Está explicado en [Proyectos](#19-proyectos-todos-tus-programas-en-un-panel).
+**La forma corta:** instala solo `Suite-2.1.1-android-Proyectos.apk` y, desde ella, las demás aplicaciones de la Suite y el resto de programas. Está explicado en [Proyectos](#19-proyectos-todos-tus-programas-en-un-panel).
 
 O una a una:
 
-1. Descarga en el móvil los archivos `Suite-2.1.0-android-….apk` que quieras y ábrelos uno a uno.
+1. Descarga en el móvil los archivos `Suite-2.1.1-android-….apk` que quieras y ábrelos uno a uno.
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
 3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
 
@@ -81,15 +81,15 @@ La 1.0.0 era una sola aplicación, y las nuevas no la sustituyen. Haz en ella un
 
 Windows 10 u 11 de 64 bits. No hace falta instalar Java.
 
-- **Con instalador:** abre `Suite-2.1.0-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
-- **Sin instalar:** descomprime `Suite-2.1.0-windows-x64-portable.zip` y abre `Suite.exe`.
+- **Con instalador:** abre `Suite-2.1.1-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Sin instalar:** descomprime `Suite-2.1.1-windows-x64-portable.zip` y abre `Suite.exe`.
 
 ### Linux
 
 Distribuciones de 64 bits con entorno gráfico.
 
-- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.1.0-linux-x64.deb`
-- **Otras:** descomprime `Suite-2.1.0-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
+- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.1.1-linux-x64.deb`
+- **Otras:** descomprime `Suite-2.1.1-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
 
 Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget install ffmpeg` en Windows o `sudo apt install ffmpeg` en Linux.
 
@@ -447,9 +447,11 @@ Junto a los instaladores de cada versión hay unos archivos `Suite-datos-<sistem
 
 La pantalla dice cuántos proyectos hay listos, o qué volumen falta. Con los volúmenes puestos, **Traer** saca el programa de ahí. Sin ellos, lo descarga de GitHub. No hace falta tenerlos todos para siempre: una vez traído un proyecto, ya no los necesita.
 
-### Tus repositorios privados
+### Los proyectos privados
 
-El catálogo solo trae los proyectos públicos. Para añadir otro, entra en **Proyectos propios** y escribe su nombre y su repositorio, como `usuario/repositorio`. Si es privado, pon en **Ajustes** una clave de GitHub que pueda leerlo. La Suite elige sola el archivo de tu sistema entre los de su última versión.
+Siete proyectos del catálogo están en repositorios privados y la lista los marca como **Privado**: Facturas IA, MEKARI Oficina IA, M5StickC Plus2, Cerebro local (desarrollo), Agente IA edición C++, NexusLED e IA Studio. Para traerlos, pon en **Ajustes** una clave de GitHub que pueda leerlos; sin ella, GitHub contesta que no los encuentra. Siempre se descargan de internet: no van en los volúmenes `.dat`.
+
+Para añadir otro proyecto, entra en **Proyectos propios** y escribe su nombre y su repositorio, como `usuario/repositorio`. Si es privado, vale la misma clave. La Suite elige sola el archivo de tu sistema entre los de su última versión.
 
 ### Con el asistente
 

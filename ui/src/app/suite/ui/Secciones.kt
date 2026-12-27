@@ -461,13 +461,13 @@ private fun PantallaProyectos(v: Vista, nav: Navegacion) {
                 }
                 if (ajustes) {
                     if (!s.ecosistema) Entrada(carpeta, { carpeta = it }, "Carpeta de los volúmenes .dat", ayuda = "Si están en Descargas no hace falta: se encuentran solos")
-                    Entrada(clave, { clave = it }, "Clave de GitHub", clave = true, ayuda = if (s.plataforma.secretos.leer("github") != null) "Ya hay una guardada. Déjalo vacío para no cambiarla" else "Solo hace falta para tus repositorios privados")
+                    Entrada(clave, { clave = it }, "Clave de GitHub", clave = true, ayuda = if (s.plataforma.secretos.leer("github") != null) "Ya hay una guardada. Déjalo vacío para no cambiarla" else "Solo hace falta para los proyectos privados")
                     Button({ t.hacer({ s.general = s.general.put("datos_proyectos", carpeta.trim()); if (clave.isNotBlank()) s.plataforma.secretos.guardar("github", clave.trim()) }) { clave = ""; vez++; t.mensaje = "Guardado" } }) { Text("Guardar") }
                 }
             }
         }
         items(l, key = { it.first.id }) { (p, e) ->
-            val estado = when { e.optBoolean("en_marcha") -> "En marcha"; e.optBoolean("instalado") -> "Instalado"; e.t("descargada").isNotEmpty() -> "Descargado"; p.soloFuente -> "Código"; else -> "" }
+            val estado = when { e.optBoolean("en_marcha") -> "En marcha"; e.optBoolean("instalado") -> "Instalado"; e.t("descargada").isNotEmpty() -> "Descargado"; p.privado -> "Privado"; p.soloFuente -> "Código"; else -> "" }
             Fila(p.nombre, p.resumen, estado) { nav.abrir(p.nombre) { FichaProyecto(v, p) { vez++ } } }
             HorizontalDivider()
         }
@@ -488,6 +488,7 @@ private fun FichaProyecto(v: Vista, p: Proyecto, alCambiar: () -> Unit) {
     Pagina {
         Titulo(p.nombre); Text(p.resumen, style = MaterialTheme.typography.bodyLarge)
         if (p.lenguaje.isNotEmpty()) Dato("Hecho en", p.lenguaje)
+        if (p.privado) Dato("Repositorio", "Privado: necesita tu clave de GitHub, en Ajustes de Proyectos")
         val h = hay
         Dato("Para ${s.proyectos.nombreSistema()}", when {
             p.soloFuente -> "Solo está su código"

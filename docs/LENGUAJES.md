@@ -61,4 +61,9 @@ Por eso la unión se hace por fuera: la Suite es el **instalador y el panel**, y
 | Flipper Zero | C y Kotlin | mando | no | no |
 | Científico, Johnny 5, Visita 3D, ISO de la suite | Python, JavaScript, Bash | solo código | solo código | solo código |
 
-Los repositorios privados no figuran en el catálogo público. Se añaden en **Proyectos → Proyectos propios**, con una clave de GitHub que pueda leerlos.
+| Facturas IA (privado) | Kotlin y Python | sí | no | no |
+| MEKARI Oficina IA (privado) | Python | sí | sí | sí |
+| M5StickC Plus2 (privado) | Kotlin y C++ | grabador | grabador | grabador |
+| Cerebro local (desarrollo), Agente IA edición C++, NexusLED, IA Studio (privados) | Python, C++ | solo código | solo código | solo código |
+
+Los proyectos privados figuran en el catálogo, pero solo los puede traer quien ponga en **Proyectos → Ajustes** una clave de GitHub que pueda leerlos, y no viajan en los volúmenes `.dat`, que son públicos.

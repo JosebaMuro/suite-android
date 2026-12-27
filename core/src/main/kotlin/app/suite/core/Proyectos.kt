@@ -24,6 +24,8 @@ class Proyecto(
     val paquete: String? = null, val soloFuente: Boolean = false,
     /** Una aplicación de la propia suite: solo se ofrece en Android, donde cada sección se instala aparte. */
     val pieza: Boolean = false,
+    /** Su repositorio es privado: hace falta una clave de GitHub que lo lea, y nunca viaja en los volúmenes. */
+    val privado: Boolean = false,
 ) {
     val pagina: String get() = "https://github.com/$repo"
 
@@ -64,7 +66,7 @@ object Catalogo {
     private const val YO = "JosebaMuro"
 
     // En Windows se prefiere el zip portable al instalador cuando lo hay: asi el panel puede arrancar y parar el programa.
-    /** Los proyectos públicos. Los privados los añade cada cual en «Proyectos propios», con su clave de GitHub. */
+    /** Todos los proyectos. Los que llevan `privado` solo los ve quien pone una clave de GitHub que los lea. */
     val todos = listOf(
         Proyecto("agente_ia", "Agente IA", "$YO/Nexus-AI", "Oficina de IA local: agentes por gremio, bolsa, mundo, Terminal IA, memoria y documentos", "Python",
             "android-autonomo\\.apk$", "Setup-.*windows-x64\\.exe$", "linux-x86_64\\.AppImage$", "Setup-.*windows-arm64\\.exe$", "linux-aarch64\\.AppImage$", "ai.nexus.office.autonomo"),
@@ -100,7 +102,20 @@ object Catalogo {
         Proyecto("flipper", "Flipper Zero", "$YO/flipperZero", "Firmware Momentum ligero y mando para el Flipper Zero", "C y Kotlin",
             "FlipperRemote.*\\.apk$", paquete = "es.flipperremote"),
         Proyecto("iso", "ISO de la suite", "$YO/suite-iso", "Debian en modo texto con todos los proyectos y un panel para la red local", "Bash y Python", soloFuente = true),
+        Proyecto("facturas", "Facturas IA", "$YO/facturas-ia", "Lee facturas con IA local, compara precios entre proveedores y exporta a Excel y GnuCash", "Kotlin y Python",
+            "facturas-ia\\.apk$", paquete = "app.facturasia", privado = true),
+        Proyecto("mekari", "MEKARI Oficina IA", "$YO/mekari-oficina-ia", "Oficina administrativa local para pymes de Bizkaia: TicketBAI, tesorería, nóminas e impuestos", "Python",
+            "android-arm64\\.apk$", "windows-x64\\.zip$", "linux-x64\\.tar\\.gz$", privado = true),
+        Proyecto("m5stick", "M5StickC Plus2", "$YO/m5stickc-plus2-pentest-suite", "Firmware Bruce y grabadores para el M5StickC Plus2, para pruebas autorizadas", "Kotlin y C++",
+            "M5Plus2Flasher.*\\.apk$", "esp-flasher-windows-portable\\.zip$", "esp-flasher-x86_64\\.AppImage$", paquete = "com.pentestsuite.m5flasher", privado = true),
+        Proyecto("cerebro_privado", "Cerebro local (desarrollo)", "$YO/Asistente-github", "El repositorio de trabajo de Cerebro local", "Python y Kotlin", soloFuente = true, privado = true),
+        Proyecto("agente_cpp", "Agente IA, edición C++", "$YO/Agente-Ia", "La edición C++ de Agente IA, que ya no se publica", "C++", soloFuente = true, privado = true),
+        Proyecto("nexusled", "NexusLED", "$YO/Nexusled", "Led para Nexus", "C++", soloFuente = true, privado = true),
+        Proyecto("ia_studio", "IA Studio", "$YO/IA-studio", "Estudio de entrenamiento de IA", "", soloFuente = true, privado = true),
     )
+
+    /** Lo que puede ir en los volúmenes .dat. */
+    val publicos get() = todos.filter { !it.privado }
 
     /** Las demás aplicaciones de la suite, para instalarlas en Android desde esta sin ir a buscarlas una a una. */
     val piezas = Seccion.entries.filter { it != Seccion.PROYECTOS }.map { s ->
@@ -210,7 +225,7 @@ class Proyectos(
     }
 
     fun ficha(p: Proyecto): JSONObject = JSONObject().put("id", p.id).put("nombre", p.nombre).put("resumen", p.resumen).put("lenguaje", p.lenguaje).put("pagina", p.pagina)
-        .put("solo_codigo", p.soloFuente).put("descargada", descargada(p) ?: "")
+        .put("solo_codigo", p.soloFuente).put("privado", p.privado).put("descargada", descargada(p) ?: "")
 
     fun nombreSistema(): String = when (sistema.substringBefore('-')) { "android" -> "Android"; "windows" -> "Windows"; "linux" -> "Linux"; else -> sistema } + if (sistema.endsWith("arm64") && sistema != "android") " ARM64" else ""
 
@@ -280,7 +295,7 @@ object RedGitHub : Red {
                 k in 300..399 -> { u = u.toURI().resolve(c.getHeaderField("Location") ?: throw ErrorHerramienta("GitHub no dice adónde ir.")).toURL(); c.disconnect(); return@repeat }
                 k == 401 -> { c.disconnect(); throw ErrorHerramienta("GitHub no acepta la clave. Revísala en Proyectos.") }
                 k == 403 || k == 429 -> { c.disconnect(); throw ErrorHerramienta("GitHub pide esperar un rato antes de volver a consultar. Con una clave de GitHub el límite es mucho mayor.") }
-                k == 404 -> { c.disconnect(); throw ErrorHerramienta("GitHub no lo encuentra. Si el repositorio es privado, pon tu clave de GitHub en Proyectos.") }
+                k == 404 -> { c.disconnect(); throw ErrorHerramienta("GitHub no lo encuentra. Si el repositorio es privado, pon en Proyectos una clave de GitHub que pueda leerlo.") }
                 k >= 400 -> { c.disconnect(); throw ErrorHerramienta("GitHub responde con un error $k.") }
             }
             return c
@@ -413,7 +428,8 @@ class Empaquetador(private val destino: File, private val sistema: String, priva
             val solo = a.getOrNull(2)?.split(',')?.filter(String::isNotBlank)?.toSet()
             val ps = Proyectos(tmp, sistema, { emptyList() }, { System.getenv("GITHUB_TOKEN")?.takeIf(String::isNotBlank) })
             val e = Empaquetador(destino, sistema)
-            for (p in Catalogo.todos.filter { solo == null || it.id in solo }) {
+            // Lo privado no se empaqueta: los volumenes se publican a la vista de todos.
+            for (p in Catalogo.publicos.filter { solo == null || it.id in solo }) {
                 val v = try { ps.publicado(p) } catch (x: ErrorHerramienta) { println("!! ${p.nombre}: ${x.message}"); null }
                 if (v == null) { println("-- ${p.nombre}: nada para $sistema"); continue }
                 // Un tropiezo de la red no debe dejar fuera un proyecto: se intenta tres veces.
