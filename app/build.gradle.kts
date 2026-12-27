@@ -17,7 +17,7 @@ val rutaClave: String? = System.getenv("CLAVE_FIRMA")?.takeIf { file(it).exists(
 /** Las aplicaciones del ecosistema: una por sección. El identificador es el de `Seccion`. */
 val piezas = linkedMapOf(
     "asistente" to "Agente", "contactos" to "Contactos", "telefono" to "Teléfono", "correo" to "Correo", "documentos" to "Documentos", "facturacion" to "Facturación",
-    "proveedores" to "Proveedores", "inventario" to "Inventario", "fiscal" to "Fiscal", "nominas" to "Nóminas", "navegador" to "Navegador", "multimedia" to "Multimedia",
+    "proveedores" to "Proveedores", "inventario" to "Inventario", "fiscal" to "Fiscal", "nominas" to "Nóminas", "navegador" to "Navegador", "multimedia" to "Multimedia", "proyectos" to "Proyectos",
 )
 
 android {

@@ -1,6 +1,6 @@
 # Herramientas para agentes
 
-Son las 98 herramientas que ve un agente con todos los permisos. Este archivo se genera desde el código.
+Son las 109 herramientas que ve un agente con todos los permisos. Este archivo se genera desde el código.
 
 **Permiso** es el nivel que necesita el agente: *Leer*, *Cambiar* o *Delicado*. Las delicadas, además, esperan a que la persona las acepte en pantalla. Los datos con * son obligatorios.
 
@@ -180,3 +180,19 @@ Sección sensible: solo la ve un agente marcado como local.
 | `multimedia_imagen` | Retoca una imagen y guarda el resultado en un archivo nuevo. | Cambiar | ancho, brillo, contraste, filtro, girar, nombre*, saturacion, voltear |
 | `multimedia_lista` | Archivos de la carpeta Multimedia. | Leer | |
 | `multimedia_video` | Edita audio o vídeo y guarda el resultado en un archivo nuevo. | Cambiar | accion*, desde, hasta, nombre* |
+
+## Proyectos
+
+| Herramienta | Qué hace | Permiso | Datos |
+| --- | --- | --- | --- |
+| `proyectos_abrir` | Abre un proyecto descargado o instalado. Si es un instalador, la persona termina la instalación. | Delicado | id* |
+| `proyectos_descargar` | Trae un proyecto a este equipo y comprueba su huella. Puede tardar y ocupar mucho: mira antes su tamaño con proyectos_version. | Cambiar | id* |
+| `proyectos_lista` | Los demás programas de la casa: qué hace cada uno, en qué lenguaje está y si ya está descargado, instalado o en marcha en este equipo. | Leer | |
+| `proyectos_pagina` | Abre la página de un proyecto, con su código y sus manuales. | Cambiar | id* |
+| `proyectos_parar` | Cierra un proyecto que se abrió desde aquí. | Delicado | id* |
+| `proyectos_propios_borrar` | Borra un proyecto propio. | Delicado | id* |
+| `proyectos_propios_buscar` | Busca proyectos propios. Sin texto, los lista. | Leer | desde, limite, texto |
+| `proyectos_propios_guardar` | Crea un proyecto propio, o cambia los datos que indiques si das su id. | Cambiar | id, nombre*, nota, repo* |
+| `proyectos_propios_ver` | Enseña todos los datos de un proyecto propio. | Leer | id* |
+| `proyectos_quitar` | Borra de este equipo lo descargado de un proyecto. No desinstala lo que ya se instaló. | Delicado | id* |
+| `proyectos_version` | Mira qué versión de un proyecto hay para este equipo y cuánto ocupa. Primero en los datos sin conexión; si no, en GitHub. | Leer | buscar_nueva, id* |

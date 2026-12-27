@@ -19,3 +19,11 @@ dependencies {
 }
 
 tasks.test { useJUnitPlatform() }
+
+// Los datos sin conexion de un sistema, en volumenes .dat de 2 GB. Lo usa GitHub Actions al publicar:
+//   ./gradlew :core:empaquetar -Psistema=windows-x64 -Pdestino=/ruta   (y -Psolo=dialogo,juegos para probar)
+tasks.register<JavaExec>("empaquetar") {
+    mainClass.set("app.suite.core.Empaquetador")
+    classpath = sourceSets["test"].runtimeClasspath // lleva org.json, que Android trae de serie
+    args(listOfNotNull(findProperty("sistema") as String? ?: "linux-x64", findProperty("destino") as String? ?: layout.buildDirectory.dir("datos").get().asFile.path, findProperty("solo") as String?))
+}

@@ -1,6 +1,6 @@
 # Suite: manual técnico
 
-Versión 2.0.3. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
+Versión 2.1.0. Para quien quiera conectar un agente, compilar, modificar o revisar la Suite.
 
 ## Contenido
 
@@ -26,10 +26,11 @@ Versión 2.0.3. Para quien quiera conectar un agente, compilar, modificar o revi
 20. [Ampliar la Suite](#20-ampliar-la-suite)
 21. [El ecosistema en Android](#21-el-ecosistema-en-android)
 22. [Límites conocidos y decisiones](#22-límites-conocidos-y-decisiones)
+23. [Proyectos y datos sin conexión](#23-proyectos-y-datos-sin-conexión)
 
 ## 1. Visión general
 
-En **Android** son doce aplicaciones que se hablan entre ellas. En **Windows y Linux**, un solo programa con todo dentro. El código es el mismo.
+En **Android** son trece aplicaciones que se hablan entre ellas. En **Windows y Linux**, un solo programa con todo dentro. El código es el mismo.
 
 ```
  Persona            Agente externo (MCP o REST)
@@ -40,7 +41,7 @@ En **Android** son doce aplicaciones que se hablan entre ellas. En **Windows y L
  └───────┬───────────┬───────────┬───────────┬──────────────────┘
          │  puente: solo entre aplicaciones con la misma firma
          ▼           ▼           ▼           ▼
-    Contactos   Facturación  Inventario    Correo   … hasta once
+    Contactos   Facturación  Inventario    Correo   … hasta doce
      sus datos    sus datos    sus datos   sus datos
          ▲           │   │          ▲          ▲
          └───────────┘   └──────────┴──────────┘
@@ -59,7 +60,7 @@ En **Android** son doce aplicaciones que se hablan entre ellas. En **Windows y L
 | `core/` | Lógica, servidor y pruebas. Kotlin para JVM 17, sin Android |
 | `ui/src/` | Pantallas. No es un módulo de Gradle: `comun` y `escritorio` compilan estos mismos archivos |
 | `comun/` | Biblioteca con lo que comparten las aplicaciones de Android: pantallas, puente y acceso al sistema |
-| `app/` | Las doce aplicaciones de Android, una variante de Gradle por sección. `app/src/<sección>` lleva sus permisos, su icono y, si lo tiene, su código propio |
+| `app/` | Las trece aplicaciones de Android, una variante de Gradle por sección. `app/src/<sección>` lleva sus permisos, su icono y, si lo tiene, su código propio |
 | `escritorio/` | Aplicación para Windows y Linux |
 | `avatares/` | Un paquete de avatar por sección |
 | `herramientas/` | Guiones de Python: avatares, prueba del APK, cliente MCP de ejemplo |
@@ -74,7 +75,7 @@ En **Android** son doce aplicaciones que se hablan entre ellas. En **Windows y L
 | `Vecinos.kt` | Lo que une las aplicaciones: `Datos`, `Reparto`, `Vecinos` y `Puente` |
 | `Oficina.kt` | Encargos que cruzan varias secciones |
 | `Nucleo.kt` | `Herramienta`, `Riesgo`, `Agente`, permisos, confirmación, registro y estados de avatar |
-| `Seccion.kt` | Las once secciones, el propio Agente y cuáles son sensibles |
+| `Seccion.kt` | Las doce secciones, el propio Agente y cuáles son sensibles |
 | `Servidor.kt` | Servidor HTTP mínimo |
 | `Mcp.kt` | Model Context Protocol sobre JSON-RPC |
 | `Almacen.kt` | Base de datos en un archivo de diario |
@@ -468,7 +469,7 @@ Hace falta JDK 17. Para Android, además, su SDK y la variable `ANDROID_HOME`; s
 ./gradlew :escritorio:packageDeb               # en Linux
 ./gradlew :escritorio:packageMsi               # en Windows
 ./gradlew :escritorio:createDistributable      # carpeta portátil
-./gradlew :app:assembleRelease                 # las doce aplicaciones
+./gradlew :app:assembleRelease                 # las trece aplicaciones
 ./gradlew :app:assembleCorreoRelease           # solo una
 ./gradlew :app:assembleRelease -Pabi=x86_64    # para el emulador
 ```
@@ -487,7 +488,7 @@ R8 reduce el código, pero no cambia los nombres. JavaMail, LiteRT-LM y las clas
 
 ### Clave de firma
 
-Desde la 2.0.1 las doce aplicaciones van firmadas con la clave del proyecto. Por eso se actualizan unas encima de otras y se hablan aunque sean de versiones distintas. Su huella SHA-256 es:
+Desde la 2.0.1 todas las aplicaciones van firmadas con la clave del proyecto. Por eso se actualizan unas encima de otras y se hablan aunque sean de versiones distintas. Su huella SHA-256 es:
 
 `AA:E5:3F:73:A2:C5:1D:B4:46:C5:31:D5:6D:BC:96:36:A1:E7:7D:C0:1E:43:A1:EF:4C:06:92:2A:F1:21:81:E0`
 
@@ -512,7 +513,7 @@ Una bifurcación del proyecto necesita su propia clave (`keytool -genkeypair -ke
 | `EcosistemaTest` | Varias aplicaciones en la misma máquina: del contacto al correo, entregas sin repetir, aplicaciones que faltan, que no contestan o que hay que despertar, archivos y copias |
 | `FreeLlmTest` | El FreeLLMAPI incluido contra uno de mentira con sus mismas respuestas. Con `SUITE_PRUEBA_FREELLM=carpeta-de-server.zip-descomprimido` y Node 22.13 o posterior, también contra el servidor de verdad |
 | `ReferenciaTest` | Que `docs/HERRAMIENTAS.md` coincide con el código |
-| `herramientas/probar_android.py` | Las doce en un emulador: cada una sola, y todas con un agente creado desde la pantalla. Con `--correo`, manda la factura a un servidor real con TLS y abre el PDF que llega. Con `--modelo ARCHIVO`, se lo encarga al modelo del móvil. También quita aplicaciones a mitad y prueba que un extraño no entra por el puente |
+| `herramientas/probar_android.py` | Las trece en un emulador: cada una sola, y todas con un agente creado desde la pantalla. Con `--correo`, manda la factura a un servidor real con TLS y abre el PDF que llega. Con `--modelo ARCHIVO`, se lo encarga al modelo del móvil. También quita aplicaciones a mitad y prueba que un extraño no entra por el puente |
 
 Si cambias una herramienta, regenera la referencia: `REGENERAR=1 ./gradlew :core:test`.
 
@@ -525,6 +526,7 @@ La prueba corre en GitHub en un emulador de Android 14, en cualquier rama que no
 3. Súbelo a una rama y espera a que pase todo, incluido el emulador.
 4. Llévalo a `main`. Al terminar la compilación, GitHub Actions crea la versión con los programas, el código fuente, los manuales y `SHA256SUMS.txt`.
 5. Si la clave no está en los secretos, la versión sale como provisional: fírmala con `herramientas/firmar.sh`.
+6. Tras crear la versión, la tarea `datos` empaqueta los demás proyectos y sube sus volúmenes `.dat`, uno por sistema. Tarda bastante más que el resto: hasta que termine, la versión no tiene datos sin conexión.
 
 Si la versión de `VERSION` ya está publicada, no hace nada.
 
@@ -640,3 +642,31 @@ Una aplicación que no está en pantalla no puede abrir otras. Si una herramient
 | Aplicaciones de terceros | No pueden entrar por el puente. Para ellas están MCP y REST, con clave y permisos |
 | Avisos de Facturación en Agente | Se calculan al abrir Agente, no en segundo plano |
 | Comunicación con agentes | HTTP sin TLS |
+
+## 23. Proyectos y datos sin conexión
+
+La sección `PROYECTOS` es el panel de los demás repositorios. No es sensible: no guarda datos personales, así que un agente en la nube puede usarla. Todo está en `core/.../Proyectos.kt`; por qué se une así y no reescribiendo, en [LENGUAJES.md](https://github.com/JosebaMuro/suite-android/blob/main/docs/LENGUAJES.md).
+
+| Pieza | Qué hace |
+| --- | --- |
+| `Catalogo.todos` | Los proyectos públicos: repositorio, lenguaje, paquete de Android y un patrón por sistema que elige el archivo entre los de una versión |
+| `Catalogo.piezas` | Las demás aplicaciones de la Suite, que en Android se instalan desde Proyectos |
+| Tabla `propios` | Repositorios que añade la persona. Sin patrones: `Proyectos.elegir` puntúa por extensión y descarta lo de otro sistema o arquitectura |
+| `Proyectos` | `publicado` (qué hay), `descargar` (con huella), `listo` (desempaqueta zip y tar.gz), `ejecutable` (qué arrancar dentro de una carpeta), `quitar` |
+| `Red` / `RedGitHub` | Las consultas a GitHub. Solo acepta `api.github.com`, `github.com` y `*.githubusercontent.com`, sigue las redirecciones a mano y no manda la clave fuera de `api.github.com` |
+| `Programas` | Lo que pone cada sistema: en Android, saber si un paquete está instalado, abrirlo o entregar el APK al instalador; en el escritorio, arrancar el proceso, saber si sigue vivo y pararlo (`ProgramasPc`) |
+| `Volumenes` / `Empaquetador` | Leer y escribir los volúmenes `.dat` |
+
+**Elección de versión.** Se piden las diez últimas versiones del repositorio y se toma la más nueva que tenga archivo para el sistema, porque no todas las versiones traen todos los sistemas. El resultado se recuerda media hora: sin clave, GitHub admite 60 consultas por hora.
+
+**Sistemas.** `android`, `windows-x64`, `linux-x64`, `windows-arm64` y `linux-arm64`, según `Plataforma.nombre` y `os.arch`.
+
+**Volúmenes.** `Suite-datos-<sistema>-0.dat` es el índice, en JSON: `formato`, `sistema`, la lista de `volumenes` (archivo, bytes, sha256) y la de `proyectos` (id, versión, archivo, bytes, sha256 y `desde`, su posición en el conjunto). Los volúmenes `-1.dat` en adelante son los archivos concatenados y cortados cada 2 000 000 000 bytes, por debajo de los 2 GiB que admite GitHub. Un archivo puede empezar en un volumen y acabar en otro. `Volumenes.sacar` lo copia leyendo solo los volúmenes que toca, y `Proyectos.descargar` comprueba después su huella.
+
+La Suite busca el índice en `proyectos/datos` (adonde se traen en Android), en la carpeta escrita en los ajustes y en las de `Plataforma.carpetasDatos()`: Descargas, Escritorio y la carpeta desde la que se abrió.
+
+**Crear los volúmenes.** `./gradlew :core:empaquetar -Psistema=windows-x64 -Pdestino=/ruta` descarga lo último de cada proyecto del catálogo, lo añade y borra la descarga antes de pasar al siguiente, de modo que basta con el espacio de los volúmenes más el del archivo mayor. Con `-Psolo=dialogo,juegos` se limita a unos pocos; así se prueba en cada compilación. Al acabar vuelve a leer lo escrito y compara una huella.
+
+**Seguridad.** Abrir, cerrar y borrar son `CONFIRMAR`. Un zip no puede escribir fuera de su carpeta. Las claves de GitHub van en `Secretos`. En Android la instalación la hace siempre el instalador del sistema, con la persona delante.
+
+**Límites.** No hay desinstalación: en Android se hace desde el sistema, y en el escritorio lo que se instala con un `.msi` o un `.deb` queda fuera de la Suite. El panel solo sabe si está en marcha lo que arrancó él. Los proyectos sin versión publicada aparecen como «Código» y solo se abre su página.

@@ -6,6 +6,7 @@ import app.suite.core.Imagen
 import app.suite.core.Imagenes
 import app.suite.core.Medios
 import app.suite.core.Plataforma
+import app.suite.core.Programas
 import app.suite.core.Secretos
 import java.awt.Desktop
 import java.awt.image.BufferedImage
@@ -31,6 +32,10 @@ class PlataformaPc(carpeta: File) : Plataforma {
     override val secretos = SecretosPc(File(carpeta, "datos"))
     override val imagenes = ImagenesPc
     override val medios: Medios? = Ffmpeg.buscar()
+    override val programas: Programas = ProgramasPc(::abrir)
+
+    // Donde suele quedar lo que se baja con el navegador, y la carpeta desde la que se ha abierto la suite.
+    override fun carpetasDatos(): List<File> = System.getProperty("user.home").let { h -> listOf("Downloads", "Descargas", "Desktop", "Escritorio").map { File(h, it) } } + File("").absoluteFile
 
     override fun abrir(f: File) = lanzar { if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) Desktop.getDesktop().open(f) else ProcessBuilder("xdg-open", f.path).start() }
     override fun abrirWeb(url: String) {
@@ -38,6 +43,30 @@ class PlataformaPc(carpeta: File) : Plataforma {
         lanzar { if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) Desktop.getDesktop().browse(URI(url)) else ProcessBuilder("xdg-open", url).start() }
     }
     private fun lanzar(f: () -> Unit) = try { f() } catch (e: Exception) { throw ErrorHerramienta("No hay ningún programa para abrirlo.") }
+}
+
+/** Los programas que se abren desde el panel de Proyectos: se recuerdan para poder decir si siguen en marcha y cerrarlos. */
+class ProgramasPc(private val abrir: (File) -> Unit) : Programas {
+    private val vivos = java.util.concurrent.ConcurrentHashMap<String, Process>()
+
+    override fun enMarcha(id: String): Boolean = vivos[id]?.isAlive == true
+    override fun parar(id: String) { vivos.remove(id)?.let { p -> p.descendants().forEach { it.destroy() }; p.destroy(); if (!p.waitFor(5, TimeUnit.SECONDS)) p.destroyForcibly() } }
+
+    override fun arrancar(id: String, f: File) {
+        if (enMarcha(id)) throw ErrorHerramienta("Ya está en marcha.")
+        val n = f.name.lowercase()
+        val programa = f.isFile && if (WINDOWS) n.endsWith(".exe") else n.endsWith(".appimage") || n.endsWith(".run") || n.endsWith(".sh") || '.' !in n || f.canExecute() && !n.endsWith(".deb")
+        // Un instalador .msi o .deb, o una carpeta donde no se distingue el programa: se lo queda el sistema.
+        if (!programa) return abrir(f)
+        if (!WINDOWS) f.setExecutable(true)
+        fun lanzar(vararg extra: Pair<String, String>) = ProcessBuilder(f.path).directory(f.parentFile).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).apply { extra.forEach { (k, v) -> environment()[k] = v } }.start()
+        // Un instalador de Windows que pide permisos de administrador no se deja arrancar así: lo abre el sistema.
+        var p = try { lanzar() } catch (_: java.io.IOException) { return abrir(f) }
+        // Una AppImage necesita FUSE; donde no lo hay, se desempaqueta sola y arranca igual.
+        if (n.endsWith(".appimage") && p.waitFor(1500, TimeUnit.MILLISECONDS) && p.exitValue() != 0) p = lanzar("APPIMAGE_EXTRACT_AND_RUN" to "1")
+        if (p.waitFor(700, TimeUnit.MILLISECONDS) && p.exitValue() != 0) throw ErrorHerramienta("${f.name} se ha cerrado nada más arrancar (código ${p.exitValue()}).")
+        vivos[id] = p
+    }
 }
 
 /** Contraseñas cifradas con una clave que solo puede leer tu usuario del sistema. */
