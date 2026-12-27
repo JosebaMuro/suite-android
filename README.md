@@ -1,6 +1,6 @@
 # Suite
 
-Un ecosistema de aplicaciones de oficina que un agente de IA puede usar por ti. En **Android** son 12 aplicaciones sueltas: instalas las que te interesen y se entienden entre ellas. En **Windows y Linux**, un solo programa.
+Un ecosistema de aplicaciones de oficina que un agente de IA puede usar por ti. En **Android** son 13 aplicaciones sueltas: instalas las que te interesen y se entienden entre ellas. En **Windows y Linux**, un solo programa. Desde la 2.1 es también el **panel de todos los demás proyectos**: los instala, los abre y los cierra, con o sin conexión.
 
 > «Hazle a Ana una factura de dos rejas y mándasela.»
 >
@@ -27,6 +27,7 @@ Trae su propio asistente, y tu agente puede usar las mismas herramientas por **M
 - **Word, Excel, PowerPoint y PDF:** crear, leer y ediciones básicas.
 - **Proveedores, inventario, presupuestos, albaranes, facturas internas, impuestos y nóminas.**
 - **Navegador** con el motor de Firefox en Android, y **edición** de imagen, audio y vídeo.
+- **Proyectos:** un panel con Agente IA, Infinito, FreeLLMAPI, Diálogo, CodeForge, Efesto, Amo del Calabozo, Artista y los demás. Se instalan sin conexión desde volúmenes `.dat` de 2 GB, o se descargan de GitHub.
 
 Tus datos están en tu equipo. Los sensibles no se enseñan a una IA en la nube.
 
@@ -37,13 +38,14 @@ Tus datos están en tu equipo. Los sensibles no se enseñan a una IA en la nube.
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Manual técnico](docs/MANUAL_TECNICO.md)
 - [Herramientas para agentes](docs/HERRAMIENTAS.md)
+- [Qué lenguaje conviene en cada plataforma](docs/LENGUAJES.md)
 
 ## Compilar
 
 ```bash
 ./gradlew :core:test           # pruebas; basta con JDK 17
 ./gradlew :escritorio:run      # versión de escritorio
-./gradlew :app:assembleRelease # los 12 APK; necesita el SDK de Android
+./gradlew :app:assembleRelease # los 13 APK; necesita el SDK de Android
 ```
 
 Los detalles, incluida la clave de firma, están en el [manual técnico](docs/MANUAL_TECNICO.md#17-compilar).

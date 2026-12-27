@@ -42,6 +42,7 @@ import app.suite.core.Fiscal
 import app.suite.core.Formato
 import app.suite.core.Laboral
 import app.suite.core.Pdf
+import app.suite.core.Proyecto
 import app.suite.core.Seccion
 import app.suite.core.Suite
 import app.suite.core.Tabla
@@ -75,6 +76,7 @@ fun ContenidoSeccion(v: Vista, nav: Navegacion, x: Seccion) {
         Seccion.NOMINAS -> PantallaNominas(v, nav)
         Seccion.NAVEGADOR -> PantallaNavegador(v, nav)
         Seccion.MULTIMEDIA -> PantallaMultimedia(v, nav)
+        Seccion.PROYECTOS -> PantallaProyectos(v, nav)
     }
 }
 
@@ -418,5 +420,96 @@ fun PantallaNavegador(v: Vista, nav: Navegacion, inicial: String = "") {
             ps[i].url.isEmpty() || motor == null -> Lista(s, Tablas.marcadores, nuevo = null) { ir(it.t("url")) }
             else -> motor(ps[i].url, { u, ti -> ps[i] = Pest(u, ti.ifBlank { u.substringAfter("://") }); barra = u }, Modifier.weight(1f).fillMaxWidth())
         }
+    }
+}
+
+// ---- Proyectos: el panel de todos los programas
+
+/** Megas con una cifra, para decir cuánto ocupa o cuánto lleva una descarga. */
+private fun megas(b: Long) = if (b >= 1_000_000_000) "%.1f GB".format(b / 1e9) else "${(b + 500_000) / 1_000_000} MB"
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PantallaProyectos(v: Vista, nav: Navegacion) {
+    val s = v.suite
+    val n = cambios(s)
+    var vez by remember { mutableIntStateOf(0) }
+    var carpeta by remember { mutableStateOf(s.general.t("datos_proyectos")) }
+    var clave by remember { mutableStateOf("") }
+    var ajustes by rememberSaveable { mutableStateOf(false) }
+    val t = rememberTarea()
+    // Mirar qué está instalado o en marcha toca disco y procesos: fuera del hilo de la pantalla.
+    val l by calcular(emptyList<Pair<Proyecto, JSONObject>>(), n, vez) { s.proyectos.todos().map { it to s.estadoProyecto(it) } }
+    val datos by calcular<Pair<Int, List<String>>?>(null, vez) { s.proyectos.volumenes()?.let { it.proyectos.size to it.faltan() } }
+    // Lo que está en marcha puede cerrarse solo: se vuelve a mirar cada pocos segundos.
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(4000); if (l.any { it.second.optBoolean("en_marcha") }) vez++ } }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Nota("Todos tus programas para ${s.proyectos.nombreSistema()}, en un solo panel: se traen, se abren y se cierran desde aquí. Cada uno sigue siendo su propio programa.")
+                val d = datos
+                Nota(when {
+                    d == null -> "Sin datos sin conexión: cada proyecto se descarga de GitHub cuando lo pides."
+                    d.second.isNotEmpty() -> "Datos sin conexión incompletos. Falta: ${d.second.joinToString()}."
+                    else -> "Datos sin conexión: ${d.first} proyectos listos para instalar sin internet."
+                })
+                Estado(t)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ v.importar(s.proyectos.datos) { vez++ } }) { Text("Traer volúmenes .dat") }
+                    OutlinedButton({ nav.abrir("Proyectos propios") { Lista(s, Tablas.propios, nuevo = { nueva(v, nav, Tablas.propios) }) { f -> abrirFicha(v, nav, Tablas.propios, f.t("id"), Tablas.propios.titulo(f)) { _, _ -> } } } }) { Text("Proyectos propios") }
+                    TextButton({ ajustes = !ajustes }) { Text(if (ajustes) "Ocultar ajustes" else "Ajustes") }
+                }
+                if (ajustes) {
+                    if (!s.ecosistema) Entrada(carpeta, { carpeta = it }, "Carpeta de los volúmenes .dat", ayuda = "Si están en Descargas no hace falta: se encuentran solos")
+                    Entrada(clave, { clave = it }, "Clave de GitHub", clave = true, ayuda = if (s.plataforma.secretos.leer("github") != null) "Ya hay una guardada. Déjalo vacío para no cambiarla" else "Solo hace falta para tus repositorios privados")
+                    Button({ t.hacer({ s.general = s.general.put("datos_proyectos", carpeta.trim()); if (clave.isNotBlank()) s.plataforma.secretos.guardar("github", clave.trim()) }) { clave = ""; vez++; t.mensaje = "Guardado" } }) { Text("Guardar") }
+                }
+            }
+        }
+        items(l, key = { it.first.id }) { (p, e) ->
+            val estado = when { e.optBoolean("en_marcha") -> "En marcha"; e.optBoolean("instalado") -> "Instalado"; e.t("descargada").isNotEmpty() -> "Descargado"; p.soloFuente -> "Código"; else -> "" }
+            Fila(p.nombre, p.resumen, estado) { nav.abrir(p.nombre) { FichaProyecto(v, p) { vez++ } } }
+            HorizontalDivider()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FichaProyecto(v: Vista, p: Proyecto, alCambiar: () -> Unit) {
+    val s = v.suite
+    var vez by remember { mutableIntStateOf(0) }
+    var avance by remember { mutableStateOf("") }
+    var borrando by remember { mutableStateOf(false) }
+    val t = rememberTarea()
+    val e by calcular<JSONObject?>(null, vez) { s.estadoProyecto(p) }
+    val hay by calcular<Result<JSONObject?>?>(null, vez) { runCatching { s.proyectos.publicado(p)?.json() } }
+    fun hecho(m: String) { avance = ""; t.mensaje = m; vez++; alCambiar() }
+    Pagina {
+        Titulo(p.nombre); Text(p.resumen, style = MaterialTheme.typography.bodyLarge)
+        if (p.lenguaje.isNotEmpty()) Dato("Hecho en", p.lenguaje)
+        val h = hay
+        Dato("Para ${s.proyectos.nombreSistema()}", when {
+            p.soloFuente -> "Solo está su código"
+            h == null -> "Mirando…"
+            h.isFailure -> h.exceptionOrNull()?.message ?: "No se ha podido mirar"
+            h.getOrNull() == null -> "No tiene versión para este sistema"
+            else -> h.getOrNull()!!.let { "${it.t("version")}, ${megas(it.optLong("megas") * 1_000_000)}, de ${it.t("origen")}" }
+        })
+        e?.let { x ->
+            if (x.t("descargada").isNotEmpty()) Dato("En este equipo", x.t("descargada") + if (x.optBoolean("en_marcha")) ", en marcha" else "")
+            Estado(t); if (avance.isNotEmpty()) Nota(avance)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val puede = h?.getOrNull() != null
+                if (x.optBoolean("en_marcha")) Button({ t.hacer({ s.plataforma.programas?.parar(p.id) }) { hecho("Cerrado") } }) { Text("Cerrar") }
+                else if (x.optBoolean("instalado") || x.t("descargada").isNotEmpty()) Button({ t.hacer({ s.abrirProyecto(p.id) }) { hecho(it) } }, enabled = !t.ocupado) { Text("Abrir") }
+                if (puede && x.t("descargada") != h?.getOrNull()?.t("version")) (if (x.t("descargada").isEmpty() && !x.optBoolean("instalado")) "Traer" else "Actualizar").let { que ->
+                    Button({ t.hacer({ s.proyectos.descargar(p) { llevo, total -> avance = "${megas(llevo)} de ${megas(total)}" } }) { hecho("Listo. Ya se puede abrir") } }, enabled = !t.ocupado) { Text(que) }
+                }
+                OutlinedButton({ s.plataforma.abrirWeb(p.pagina) }) { Text("Página y manuales") }
+                if (x.t("descargada").isNotEmpty() && !x.optBoolean("en_marcha")) TextButton({ borrando = true }, enabled = !t.ocupado) { Text("Borrar la descarga") }
+            }
+        }
+        if (borrando) Confirmar("Borrar la descarga", "Se borra de este equipo lo descargado de ${p.nombre}. Lo que ya esté instalado no se toca.", "Borrar", { borrando = false }) { borrando = false; t.hacer({ s.proyectos.quitar(p) }) { hecho("Borrado") } }
     }
 }

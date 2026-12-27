@@ -1,6 +1,6 @@
 # Suite: manual de usuario
 
-Versión 2.0.3, para Android, Windows y Linux.
+Versión 2.1.0, para Android, Windows y Linux.
 
 La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, documentos, gestión de un negocio pequeño, navegador y multimedia. Un **asistente de IA** las usa por ti para adelantar trabajo: busca un contacto, le prepara la factura y se la manda por correo cuando tú la aceptas. También puedes conectar **tu propio agente de IA**.
 
@@ -27,6 +27,7 @@ La Suite son piezas de oficina que trabajan juntas: agenda, teléfono, correo, d
 16. [Copias de seguridad](#16-copias-de-seguridad)
 17. [Privacidad](#17-privacidad)
 18. [Problemas frecuentes](#18-problemas-frecuentes)
+19. [Proyectos: todos tus programas en un panel](#19-proyectos-todos-tus-programas-en-un-panel)
 
 ## 1. Instalar
 
@@ -50,8 +51,13 @@ Necesitas Android 12 o posterior y un móvil de 64 bits. Para usar la IA dentro 
 | **Nóminas** | Empleados, recibos y remesa para el banco | Fiscal |
 | **Navegador** | Navegar con el motor de Firefox | |
 | **Multimedia** | Retocar fotos, audio y vídeo | |
+| **Proyectos** | El panel de los demás programas: los instala, los abre y también instala el resto de la Suite | Todas |
 
-1. Descarga en el móvil los archivos `Suite-2.0.3-android-….apk` que quieras y ábrelos uno a uno.
+**La forma corta:** instala solo `Suite-2.1.0-android-Proyectos.apk` y, desde ella, las demás aplicaciones de la Suite y el resto de programas. Está explicado en [Proyectos](#19-proyectos-todos-tus-programas-en-un-panel).
+
+O una a una:
+
+1. Descarga en el móvil los archivos `Suite-2.1.0-android-….apk` que quieras y ábrelos uno a uno.
 2. Si Android pregunta, permite instalar aplicaciones desde el navegador.
 3. Abre cada una. Cada cual pide solo los permisos que necesita; las de gestión y Documentos no piden ninguno, ni siquiera internet.
 
@@ -75,15 +81,15 @@ La 1.0.0 era una sola aplicación, y las nuevas no la sustituyen. Haz en ella un
 
 Windows 10 u 11 de 64 bits. No hace falta instalar Java.
 
-- **Con instalador:** abre `Suite-2.0.3-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
-- **Sin instalar:** descomprime `Suite-2.0.3-windows-x64-portable.zip` y abre `Suite.exe`.
+- **Con instalador:** abre `Suite-2.1.0-windows-x64.msi`. Se instala solo para tu usuario y no pide permisos de administrador. Como el programa no está firmado con un certificado comercial, Windows puede avisar: pulsa **Más información** y **Ejecutar de todas formas**.
+- **Sin instalar:** descomprime `Suite-2.1.0-windows-x64-portable.zip` y abre `Suite.exe`.
 
 ### Linux
 
 Distribuciones de 64 bits con entorno gráfico.
 
-- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.0.3-linux-x64.deb`
-- **Otras:** descomprime `Suite-2.0.3-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
+- **Debian, Ubuntu, Pop!_OS y similares:** `sudo apt install ./Suite-2.1.0-linux-x64.deb`
+- **Otras:** descomprime `Suite-2.1.0-linux-x64-portable.tar.gz` y abre `Suite/bin/Suite`.
 
 Para editar audio y vídeo en el ordenador hace falta **ffmpeg**: `winget install ffmpeg` en Windows o `sudo apt install ffmpeg` en Linux.
 
@@ -409,3 +415,44 @@ La misma copia sirve para pasar los datos del móvil al ordenador y al revés. N
 | No llegan los avisos en Android | Da permiso de notificaciones y quita a Contactos y Agente de las aplicaciones con batería restringida |
 | La app no arranca bien | Abre **Autochequeo**, pulsa **Copiar el informe** y [cuéntalo en GitHub](https://github.com/JosebaMuro/suite-android/issues) |
 | Android no deja instalar una versión nueva encima | La que tienes es de la 2.0.0, con firma provisional. Haz una copia de seguridad, desinstálala e instala la nueva. No volverá a pasar |
+
+## 19. Proyectos: todos tus programas en un panel
+
+**Proyectos** reúne en una sola pantalla el resto de programas de la casa: Agente IA, Infinito, FreeLLMAPI, Diálogo, CodeForge, Efesto, Amo del Calabozo, Artista, Agente Bolsa, LangGraph Chat, Cerebro local, Web Book Archiver, Juegos Reunidos y los demás. Cada uno sigue siendo su propio programa; la Suite los trae, los abre y los cierra.
+
+En cada fila ves su estado: **Descargado**, **Instalado**, **En marcha** o **Código**, cuando solo existe su código fuente. Al tocar uno:
+
+- **Traer** lo descarga para tu sistema y comprueba su huella. Si no coincide, no se guarda.
+- **Abrir** lo pone en marcha. En Android abre el instalador del sistema la primera vez, y la aplicación ya instalada las siguientes. En Windows y Linux arranca el programa; si lo que hay es un instalador (`.msi`, `.deb`), lo abre para que lo termines tú.
+- **Cerrar** para lo que se abrió desde aquí. Solo en Windows y Linux.
+- **Actualizar** aparece cuando hay una versión más nueva que la que tienes.
+- **Página y manuales** abre su página, con la documentación.
+- **Borrar la descarga** libera el espacio. Lo que ya esté instalado no se toca.
+
+En Android, la primera vez que abras un instalador, el sistema te pedirá permiso para que Proyectos instale aplicaciones. En la lista salen también las demás aplicaciones de la Suite, para instalarlas desde aquí.
+
+### Instalar sin conexión: los volúmenes .dat
+
+Junto a los instaladores de cada versión hay unos archivos `Suite-datos-<sistema>-N.dat`. Son los programas de todos los proyectos, puestos uno tras otro y partidos en trozos de 2 GB como mucho. Con ellos no hace falta internet.
+
+| Sistema | Archivos | Tamaño aproximado |
+| --- | --- | --- |
+| Android | `Suite-datos-android-0.dat` a `-2.dat` | 3 GB |
+| Windows | `Suite-datos-windows-x64-0.dat` a `-4.dat` | 6,5 GB |
+| Linux | `Suite-datos-linux-x64-0.dat` a `-3.dat` | 6 GB |
+
+1. Descarga **todos** los de tu sistema, incluido el `-0.dat`, que es el índice y ocupa muy poco.
+2. En Windows y Linux, déjalos en **Descargas** o en el **Escritorio**: la Suite los encuentra sola. Si están en otro sitio, escribe la carpeta en **Proyectos → Ajustes**.
+3. En Android, pulsa **Traer volúmenes .dat** y elígelos. Se copian dentro de la aplicación, así que necesitas ese espacio dos veces mientras dure; después puedes borrar los originales.
+
+La pantalla dice cuántos proyectos hay listos, o qué volumen falta. Con los volúmenes puestos, **Traer** saca el programa de ahí. Sin ellos, lo descarga de GitHub. No hace falta tenerlos todos para siempre: una vez traído un proyecto, ya no los necesita.
+
+### Tus repositorios privados
+
+El catálogo solo trae los proyectos públicos. Para añadir otro, entra en **Proyectos propios** y escribe su nombre y su repositorio, como `usuario/repositorio`. Si es privado, pon en **Ajustes** una clave de GitHub que pueda leerlo. La Suite elige sola el archivo de tu sistema entre los de su última versión.
+
+### Con el asistente
+
+«¿Qué programas tengo?», «descarga Diálogo», «abre Efesto». Abrir, cerrar y borrar esperan siempre a que lo aceptes en pantalla.
+
+Por qué cada proyecto está en su lenguaje y cómo se han unido, en [Qué lenguaje conviene en cada plataforma](https://github.com/JosebaMuro/suite-android/blob/main/docs/LENGUAJES.md).

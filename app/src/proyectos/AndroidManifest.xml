@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Abre el instalador del sistema con el APK descargado; la persona acepta cada instalacion. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Para saber cuales de los proyectos estan ya instalados y poder abrirlos. -->
+    <queries>
+        <package android:name="ai.nexus.office.autonomo" />
+        <package android:name="app.infinito.tui" />
+        <package android:name="io.github.josebamuro.freellmapi" />
+        <package android:name="org.dialogo" />
+        <package android:name="com.josebamuro.langgraphchat" />
+        <package android:name="local.cerebro" />
+        <package android:name="com.johnny5.chat" />
+        <package android:name="com.agentebolsa.app" />
+        <package android:name="es.herrero.herrero" />
+        <package android:name="app.artista" />
+        <package android:name="com.josebamuro.director_de_rol" />
+        <package android:name="com.joseba.juegos" />
+        <package android:name="es.flipperremote" />
+    </queries>
+</manifest>

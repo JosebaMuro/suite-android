@@ -22,6 +22,7 @@ import app.suite.core.Imagenes
 import app.suite.core.Medios
 import app.suite.core.ModeloIA
 import app.suite.core.Plataforma
+import app.suite.core.Programas
 import app.suite.core.Seccion
 import app.suite.core.Secretos
 import app.suite.core.Telefono
@@ -45,6 +46,20 @@ class PlataformaAndroid(private val app: SuiteApp) : Plataforma {
     override val medios: Medios? = app.extras.medios(app)
     override val modeloLocal: ModeloIA? = app.extras.modelo(app)
     override val freellm: FreeLlm? by lazy { app.extras.freellm(app, secretos)?.let { FreeLlm(it, secretos) } }
+
+    /** En Android cada proyecto es una aplicacion: se abre si ya esta, y si no se entrega su APK al instalador del sistema. */
+    override val programas: Programas = object : Programas {
+        override fun instalado(paquete: String) = app.packageManager.getLaunchIntentForPackage(paquete) != null
+        override fun lanzar(paquete: String) { app.lanzar(app.packageManager.getLaunchIntentForPackage(paquete) ?: throw ErrorHerramienta("No está instalada.")) }
+        override fun arrancar(id: String, f: File) {
+            if (!f.name.endsWith(".apk", true)) throw ErrorHerramienta("${f.name} no es una aplicación de Android.")
+            if (!app.packageManager.canRequestPackageInstalls()) {
+                app.lanzar(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")))
+                throw ErrorHerramienta("Android pide tu permiso para que Proyectos instale aplicaciones. Dáselo en la pantalla que se ha abierto y vuelve a pulsar Abrir.")
+            }
+            app.lanzar(Intent(Intent.ACTION_VIEW).setDataAndType(uri(app, f), "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        }
+    }
 
     override fun falta(): String? = when {
         app.pieza == Seccion.CONTACTOS && !app.tiene(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS) -> "ábrela y dale permiso para ver los contactos"

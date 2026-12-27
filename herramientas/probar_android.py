@@ -1,4 +1,4 @@
-"""Prueba las doce aplicaciones en un emulador: cada una por su lado, y todas juntas con un agente de verdad.
+"""Prueba las trece aplicaciones en un emulador: cada una por su lado, y todas juntas con un agente de verdad.
 
     python herramientas/probar_android.py app/build/outputs/apk [--correo] [--modelo gemma-4-E2B-it.litertlm]
 
@@ -8,7 +8,7 @@ y compilar con -Pprueba. No la pases en tu móvil: crea y borra contactos.
 import email, email.policy, glob, json, os, re, subprocess, sys, threading, time, urllib.request
 import xml.etree.ElementTree as ET
 
-APPS = {'asistente': 'Agente', 'contactos': 'Contactos', 'telefono': 'Teléfono', 'proveedores': 'Proveedores', 'inventario': 'Inventario', 'facturacion': 'Facturación', 'correo': 'Correo', 'documentos': 'Documentos', 'fiscal': 'Fiscal', 'nominas': 'Nóminas', 'navegador': 'Navegador', 'multimedia': 'Multimedia'}
+APPS = {'asistente': 'Agente', 'contactos': 'Contactos', 'telefono': 'Teléfono', 'proveedores': 'Proveedores', 'inventario': 'Inventario', 'facturacion': 'Facturación', 'correo': 'Correo', 'documentos': 'Documentos', 'fiscal': 'Fiscal', 'nominas': 'Nóminas', 'navegador': 'Navegador', 'multimedia': 'Multimedia', 'proyectos': 'Proyectos'}
 SAL = 'capturas-movil'
 os.makedirs(SAL, exist_ok=True)
 fallos = []
@@ -139,7 +139,7 @@ def agente():
     foto('agente'); tocar('Crear'); time.sleep(2); foto('clave')
     CLAVE = next((x for x in textos() if re.fullmatch(r'suite_[0-9a-f]{48}', x)), ''); ver('crea un agente', bool(CLAVE), str(textos()[:10])); tocar('Copiar configuración')
     adb('forward', 'tcp:8765', 'tcp:8765')
-    s = usar('suite_secciones'); ver('ve las once aplicaciones', sum(x['disponible'] for x in s if x['id'] != 'asistente') == 11, str([x['id'] for x in s if not x['disponible']]))
+    s = usar('suite_secciones'); ver('ve las doce aplicaciones', sum(x['disponible'] for x in s if x['id'] != 'asistente') == 12, str([x['id'] for x in s if not x['disponible']]))
 
 
 def una_a_una():

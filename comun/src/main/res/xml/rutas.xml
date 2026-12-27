@@ -2,4 +2,5 @@
 <paths>
     <files-path name="documentos" path="suite/documentos/" />
     <files-path name="multimedia" path="suite/multimedia/" />
+    <files-path name="proyectos" path="suite/proyectos/" />
 </paths>

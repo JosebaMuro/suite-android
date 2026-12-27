@@ -20,11 +20,14 @@ enum class Seccion(val id: String, val titulo: String, val resumen: String, val 
     FISCAL("fiscal", "Fiscal", "Modelos, plazos y borradores", 4, true),
     NOMINAS("nominas", "Nóminas", "Recibos, altas y bajas", 4, true),
     NAVEGADOR("navegador", "Navegador", "Pestañas, marcadores y lectura", 5, false),
-    MULTIMEDIA("multimedia", "Multimedia", "Imagen, audio y vídeo", 5, false);
+    MULTIMEDIA("multimedia", "Multimedia", "Imagen, audio y vídeo", 5, false),
+
+    /** El panel desde el que se instalan, se abren y se paran los demás programas de la casa. */
+    PROYECTOS("proyectos", "Proyectos", "Todos tus programas en un solo panel", 6, false);
 
     companion object {
         /** Las de trabajo, sin el propio asistente. */
-        val deOficina: List<Seccion> get() = entries - ASISTENTE
+        val deOficina: List<Seccion> by lazy { entries - ASISTENTE }
         fun deId(id: String): Seccion? = entries.find { it.id == id }
     }
 }

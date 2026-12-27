@@ -38,11 +38,17 @@ interface Plataforma {
     val medios: Medios? get() = null
     val modeloLocal: ModeloIA? get() = null
 
+    /** Arrancar y parar otros programas. Sin esto, los proyectos solo se abren con [abrir]. */
+    val programas: Programas? get() = null
+
     /** El FreeLLMAPI que viene dentro de la aplicación, si lo trae. */
     val freellm: FreeLlm? get() = null
 
     /** Lo que la persona tiene que hacer en esta aplicación para que funcione, como dar un permiso. */
     fun falta(): String? = null
+
+    /** Carpetas del equipo donde la persona suele dejar lo que descarga: ahí se buscan los volúmenes .dat. */
+    fun carpetasDatos(): List<File> = emptyList()
     fun abrir(f: File)
     fun abrirWeb(url: String)
 }
@@ -84,6 +90,27 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
     private val oficina = Oficina(this, ::usar)
     val documentos = File(carpeta, "documentos").apply { mkdirs() }
     val multimedia = File(carpeta, "multimedia").apply { mkdirs() }
+
+    /** Los demás programas de la casa. La carpeta de los volúmenes .dat que elija la persona se guarda en los ajustes. */
+    val proyectos by lazy {
+        Proyectos(File(carpeta, "proyectos"), Proyectos.sistema(plataforma.nombre), { almacen.listar("propios") }, { plataforma.secretos.leer("github") },
+            dondeDatos = { (listOf(general.texto("datos_proyectos")).filter(String::isNotEmpty).map(::File) + plataforma.carpetasDatos()).filter(File::isDirectory) })
+    }
+
+    /** Abre un proyecto: la aplicación instalada si la hay; si no, lo descargado. Devuelve lo que ha hecho. */
+    fun abrirProyecto(id: String): String {
+        val p = proyectos.de(id); val g = plataforma.programas
+        if (g != null && p.paquete != null && g.instalado(p.paquete)) { g.lanzar(p.paquete); return "${p.nombre} abierto" }
+        val f = proyectos.ejecutable(proyectos.listo(p))
+        if (g != null) g.arrancar(p.id, f) else plataforma.abrir(f)
+        return if (f.name.endsWith(".apk", true)) "Instalador de ${p.nombre} abierto: falta que la persona pulse Instalar" else "${p.nombre} abierto"
+    }
+
+    /** Lo que se ve de un proyecto en el panel: si esta descargado, instalado o en marcha. */
+    fun estadoProyecto(p: Proyecto): JSONObject = proyectos.ficha(p).also { f ->
+        val g = plataforma.programas
+        f.put("instalado", g != null && p.paquete != null && g.instalado(p.paquete)).put("en_marcha", g?.enMarcha(p.id) == true)
+    }
 
     val pendientes = CopyOnWriteArrayList<Pendiente>()
     val alCambiarPendientes = CopyOnWriteArrayList<() -> Unit>()
@@ -601,6 +628,21 @@ class Suite(val carpeta: File, val version: String, val plataforma: Plataforma, 
             plataforma.medios?.let { m ->
                 h("multimedia_video", s, "Edita audio o vídeo y guarda el resultado en un archivo nuevo.", E, esquema("nombre accion", "nombre" to "Archivo; para unir, varios separados por |", "accion" to "recortar, extraer_audio, quitar_audio o unir", "desde" to "Segundo inicial, para recortar", "hasta" to "Segundo final, para recortar")) { a -> hecho(ref(editarMedio(m, a.texto("accion"), a.texto("nombre").split('|').map { archivo(it.trim(), multimedia) }, a.texto("desde").toDoubleOrNull() ?: 0.0, a.texto("hasta").toDoubleOrNull() ?: 0.0))) }
             }
+        }
+        Seccion.PROYECTOS.let { s ->
+            val uno = esquema("id", "id" to "id del proyecto, como lo da proyectos_lista")
+            fun res(a: JSONObject) = runCatching { proyectos.de(a.texto("id")).nombre }.getOrDefault("un proyecto que no existe")
+            h("proyectos_lista", s, "Los demás programas de la casa: qué hace cada uno, en qué lenguaje está y si ya está descargado, instalado o en marcha en este equipo.", L) { JSONObject().put("sistema", proyectos.nombreSistema()).put("datos_sin_conexion", proyectos.volumenes() != null).put("proyectos", JSONArray(proyectos.todos().map(::estadoProyecto))) }
+            h("proyectos_version", s, "Mira qué versión de un proyecto hay para este equipo y cuánto ocupa. Primero en los datos sin conexión; si no, en GitHub.", L, esquema("id", "id" to "id del proyecto", "buscar_nueva" to "?Mirar en GitHub aunque haya datos sin conexión")) { a ->
+                val p = proyectos.de(a.texto("id"))
+                proyectos.publicado(p, a.optBoolean("buscar_nueva"))?.json()?.put("descargada", proyectos.descargada(p) ?: "") ?: JSONObject().put("hay", false).put("pagina", p.pagina).put("nota", if (p.soloFuente) "Solo está su código." else "No tiene versión para ${proyectos.nombreSistema()}.")
+            }
+            h("proyectos_descargar", s, "Trae un proyecto a este equipo y comprueba su huella. Puede tardar y ocupar mucho: mira antes su tamaño con proyectos_version.", E, uno) { a -> proyectos.de(a.texto("id")).let { p -> val f = proyectos.descargar(p); hecho("${p.nombre} ${proyectos.descargada(p)} descargado (${f.length() / 1_000_000} MB). Para abrirlo usa proyectos_abrir.") } }
+            h("proyectos_abrir", s, "Abre un proyecto descargado o instalado. Si es un instalador, la persona termina la instalación.", C, uno, { a -> "Abrir ${res(a)} en este equipo" }) { a -> hecho(abrirProyecto(a.texto("id"))) }
+            h("proyectos_parar", s, "Cierra un proyecto que se abrió desde aquí.", C, uno, { a -> "Cerrar ${res(a)}" }) { a -> val p = proyectos.de(a.texto("id")); val g = plataforma.programas
+                if (g == null || !g.enMarcha(p.id)) throw ErrorHerramienta("${p.nombre} no está en marcha desde la suite."); g.parar(p.id); hecho("${p.nombre} cerrado") }
+            h("proyectos_pagina", s, "Abre la página de un proyecto, con su código y sus manuales.", E, uno) { a -> ensenar("Abierta", proyectos.de(a.texto("id")).pagina) }
+            h("proyectos_quitar", s, "Borra de este equipo lo descargado de un proyecto. No desinstala lo que ya se instaló.", C, uno, { a -> "Borrar la descarga de ${res(a)}" }) { a -> if (!proyectos.quitar(proyectos.de(a.texto("id")))) throw ErrorHerramienta("No estaba descargado."); hecho("Borrado") }
         }
     }
 

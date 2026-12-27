@@ -18,7 +18,7 @@ jobs:
         run: |
           V=$(cat VERSION); H=$(cat HUELLA_FIRMA); cd firmados
           A=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          [ "$(ls *.apk | wc -l)" = 12 ]
+          [ "$(ls *.apk | wc -l)" = 13 ]
           for a in *.apk; do
             $A/apksigner verify --print-certs "$a" | grep -qi "SHA-256 digest: $H" || { echo "::error::$a no lleva la firma del proyecto"; exit 1; }
             $A/aapt2 dump badging "$a" | grep -q "versionName='$V'" || { echo "::error::$a no es de la versión $V"; exit 1; }

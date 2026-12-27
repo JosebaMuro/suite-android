@@ -1,16 +1,17 @@
 """Dibuja los avatares de las secciones: imagen fija, cuadros para la app y clips para Infinito (9000-tokens).
 
     pip install pillow      (y ffmpeg en el PATH para los clips)
-    python herramientas/avatares.py
+    python herramientas/avatares.py              (todos)
+    python herramientas/avatares.py proyectos    (solo los que se nombren; a los nuevos les pone tambien su icono de Android)
 """
-import json, math, os, shutil, subprocess, tempfile
+import json, math, os, shutil, subprocess, sys, tempfile
 from PIL import Image, ImageDraw
 
 S = 1024
 COL = dict(contactos='#2F7D6B', telefono='#3A8F4D', proveedores='#B0622B', inventario='#8A6D2F', facturacion='#2E6DA4', correo='#B8433F',
-           documentos='#4A5FB0', fiscal='#6B4C93', nominas='#A13D74', navegador='#1F8A9E', multimedia='#C2742A', asistente='#1F4E5F')
+           documentos='#4A5FB0', fiscal='#6B4C93', nominas='#A13D74', navegador='#1F8A9E', multimedia='#C2742A', asistente='#1F4E5F', proyectos='#3E5C76')
 TIT = dict(contactos='Contactos', telefono='Teléfono', proveedores='Proveedores', inventario='Inventario', facturacion='Facturación', correo='Correo',
-           documentos='Documentos', fiscal='Fiscal', nominas='Nóminas', navegador='Navegador', multimedia='Multimedia', asistente='Asistente')
+           documentos='Documentos', fiscal='Fiscal', nominas='Nóminas', navegador='Navegador', multimedia='Multimedia', asistente='Asistente', proyectos='Proyectos')
 W, N = '#FFFFFF', '#1B2430'
 ESTADOS = dict(idle=2, working=2, making=2, done=2)
 CLIPS = {'idle': 'idle', 'working': 'working', 'making-something': 'making', 'milestone-level-up': 'done'}
@@ -37,6 +38,7 @@ def objeto(d, k, c):
         d.ellipse((422, 705, 602, 885), fill=c); d.arc((472, 752, 562, 842), 50, 310, fill=W, width=16); d.line((452, 785, 530, 785), fill=W, width=12); d.line((452, 812, 530, 812), fill=W, width=12)
     if k == 'navegador': d.ellipse((422, 705, 602, 885), outline=c, width=17); d.ellipse((472, 705, 552, 885), outline=c, width=13); L([(430, 795), (594, 795)], 13)
     if k == 'multimedia': d.ellipse((422, 705, 602, 885), fill=c); d.polygon([(486, 750), (486, 840), (562, 795)], fill=W)
+    if k == 'proyectos': [d.rounded_rectangle((x, y, x + 78, y + 78), 16, fill=c) for y in (712, 806) for x in (428, 518)]
     if k == 'asistente': d.rounded_rectangle((405, 715, 619, 845), 34, fill=c); d.polygon([(450, 835), (510, 835), (440, 890)], fill=c); [d.ellipse((x - 14, 766, x + 14, 794), fill=W) for x in (462, 512, 562)]
 
 
@@ -74,9 +76,19 @@ def dibujar(k, estado='idle', n=0, tam=512):
     return im.resize((tam, tam), Image.LANCZOS)
 
 
+def icono(k):
+    """El avatar, mas pequeno y centrado, como lo pide el icono adaptable de Android."""
+    a = dibujar(k, tam=307); im = Image.new('RGB', (432, 432), claro(COL[k], .80)); im.paste(a, (62, 76))
+    im.paste(a.crop((0, 306, 307, 307)).resize((307, 49)), (62, 383))
+    return im
+
+
 def main():
-    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'avatares')
-    for k in COL:
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    raiz = os.path.join(aqui, '..', 'avatares')
+    for k in sys.argv[1:] or COL:
+        f = os.path.join(aqui, '..', 'app', 'src', k, 'res', 'drawable-nodpi', 'ic_frente.webp')
+        if not os.path.exists(f): os.makedirs(os.path.dirname(f)); icono(k).save(f, quality=90)
         b = os.path.join(raiz, k)
         os.makedirs(b + '/cuadros', exist_ok=True); os.makedirs(b + '/animations', exist_ok=True)
         dibujar(k).save(b + '/avatar.webp', quality=90)

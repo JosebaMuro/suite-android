@@ -237,7 +237,13 @@ object Tablas {
         Campo("titulo", "Título", obligatorio = true), Campo("url", "Dirección", obligatorio = true, comprobar = { if (Regex("https?://\\S+").matches(it)) null else "tiene que empezar por http:// o https://" }), nota,
     ), resumen = { it.texto("url") }) { it.texto("titulo") }
 
-    val todas = listOf(contactos, citas, tareas, rutinas, proveedores, precios, compras, articulos, movimientos, clientes, ventas, empleados, marcadores)
+    /** Repositorios de GitHub que la persona añade al panel, como los suyos privados. */
+    val propios = Tabla("propios", Seccion.PROYECTOS, "proyecto propio", "proyectos propios", listOf(
+        Campo("nombre", "Nombre", obligatorio = true),
+        Campo("repo", "Repositorio", obligatorio = true, ayuda = "Como aparece en GitHub: usuario/repositorio", comprobar = { if (Regex("[\\w.-]+/[\\w.-]+").matches(it)) null else "tiene que ser usuario/repositorio" }), nota,
+    ), resumen = { it.texto("repo") }) { it.texto("nombre") }
+
+    val todas = listOf(contactos, citas, tareas, rutinas, proveedores, precios, compras, articulos, movimientos, clientes, ventas, empleados, marcadores, propios)
     fun de(id: String) = todas.first { it.id == id }
 
     private val duenas = todas.associate { it.id to it.seccion } + mapOf("nominas" to Seccion.NOMINAS, "cuentas" to Seccion.CORREO,
